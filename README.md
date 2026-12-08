@@ -50,8 +50,8 @@
 | [01](days/day01_vllm-first-serve/) | vLLM 比 `transformers.generate` 快多少 | [Thor] 首 token 快 3.3×，吞吐快 1.6×，单请求 |
 | [02](days/day02_vllm-request-path/) | 一条请求在引擎里的时间花在哪 | [Thor] 排队 9 μs，prefill 28.2 ms，decode 685.3 ms |
 | [03](days/day03_kv-cache/) | 混合模型的缓存池如何计算 | [Spark] 六次探针的推导字节数均与张量存储一致 |
-| [04](days/day04_continuous-batching/) | 并发如何影响吞吐和延迟 | [Spark] 并发 1 到 64，平均输出吞吐从 12.8 到 411.2 token/s |
-| [05](days/day05_reproducible-benchmark/) | 固定配置重复测量有多大波动 | [Spark] 三轮输出吞吐 CV 为 0.223% |
+| [04](days/day04_reproducible-benchmark/) | 固定配置重复测量有多大波动 | [Spark] 三轮输出吞吐 CV 为 0.223% |
+| [05](days/day05_continuous-batching/) | 并发如何影响吞吐和延迟 | [Spark] 并发 1 到 64，平均输出吞吐从 12.8 到 411.2 token/s |
 | [06](days/day06_operating-point/) | 延迟门槛下选择哪个并发 | [Spark] 并发 4，约 52.2 token/s，验证期间最高采样温度 74 °C |
 
 ## 适合谁
@@ -121,8 +121,8 @@
 | [01](days/day01_vllm-first-serve/) | 把模型变成一个服务 | `serve.sh` + 第一组延迟数字 + 浏览器客户端 |
 | [02](days/day02_vllm-request-path/) | 一个请求在 vLLM 里经历了什么 | 请求路径图 + 分段耗时 |
 | [03](days/day03_kv-cache/) | KV cache 占多少显存 | 混合缓存布局推导与六次探针 |
-| [04](days/day04_continuous-batching/) | 连续批处理与并发 | 吞吐与延迟曲线，保留重复测量范围 |
-| [05](days/day05_reproducible-benchmark/) | 可复现的 benchmark | `bench.sh`，三轮吞吐 CV < 5% |
+| [04](days/day04_reproducible-benchmark/) | 可复现的 benchmark | `bench.sh`，三轮吞吐 CV < 5% |
+| [05](days/day05_continuous-batching/) | 连续批处理与并发 | 吞吐与延迟曲线，保留重复测量范围 |
 | [06](days/day06_operating-point/) | DGX Spark 上的可用工作点 | 延迟门槛、两轮验证和温度曲线 |
 | 07 | 量化格式全景 | 格式 × 是否真加速 × 精度代价 |
 | 08 | 在 Thor 上量化一个模型 | 量化前后三项对比 |

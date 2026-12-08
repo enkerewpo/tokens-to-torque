@@ -91,7 +91,7 @@ def cache_measured(root, p):
 
 def concurrency_results(root, p):
     groups = defaultdict(list)
-    for row in rows(root, '04'):
+    for row in rows(root, '05'):
         groups[int(row['concurrency'])].append(row)
     q = Plot(p, 730, '[Spark] 并发提高后，吞吐与延迟如何变化', '每个并发两次运行；空心点 R1，实心点 R2，竖线连接同组实测范围')
     specs = [('output_tok_s', '输出吞吐 / token/s', 450, [0, 150, 300, 450]),
@@ -114,7 +114,7 @@ def concurrency_results(root, p):
 
 def latency_throughput(root, p):
     groups = defaultdict(list)
-    for row in rows(root, '04'):
+    for row in rows(root, '05'):
         groups[int(row['concurrency'])].append(row)
     q = Plot(p, 680, '[Spark] 延迟门槛与输出吞吐', '小点为逐轮实测；大空心点为均值，连线为均值的 Pareto 前沿')
     specs = [('p95_ttft_ms', 'P95 TTFT / ms（对数轴）', (100, 12000), [100, 300, 1000, 3000, 10000], 1000, True),
@@ -147,11 +147,11 @@ def latency_throughput(root, p):
         q.label(395, top + 222, title, anchor='middle')
     q.label(24, 638, '须同时通过两项延迟门槛，并逐轮检查失败数与整段温度。', small=True)
     q.label(24, 662, '范围线是两次观测的最小值到最大值；均值前沿不能替代逐轮验收。', small=True)
-    return q.finish('day04 测量的吞吐与两种延迟关系，TTFT 1000毫秒与 TPOT 80毫秒门槛')
+    return q.finish('day05 测量的吞吐与两种延迟关系，TTFT 1000毫秒与 TPOT 80毫秒门槛')
 
 
 def round_spread(root, p):
-    data = rows(root, '05')
+    data = rows(root, '04')
     q = Plot(p, 640, '[Spark] 相同配置连续测三轮', '各面板纵轴均已放大；点为逐轮结果，虚线为三轮算术均值')
     specs = [('output_tok_s', '输出吞吐 / token/s', (52.2, 52.5), [52.2, 52.3, 52.4, 52.5], 3),
              ('p95_ttft_ms', 'P95 TTFT / ms', (305, 325), [305, 310, 315, 320, 325], 2),
@@ -215,8 +215,8 @@ def validation_temperature(root, p):
 
 PLOTS = {
     '03': {'fig-cache-measured': cache_measured},
-    '04': {'fig-concurrency-results': concurrency_results, 'fig-latency-throughput': latency_throughput},
-    '05': {'fig-round-spread': round_spread},
+    '04': {'fig-round-spread': round_spread},
+    '05': {'fig-concurrency-results': concurrency_results, 'fig-latency-throughput': latency_throughput},
     '06': {'fig-validation-results': validation_results, 'fig-validation-temperature': validation_temperature},
 }
 

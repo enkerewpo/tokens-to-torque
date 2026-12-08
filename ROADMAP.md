@@ -61,9 +61,9 @@ Day 编号和目录一一对应：模型线是 `days/dayNN_topic-name/`，Agent 
 | **01** | 有一个能用的 vLLM | 安装支持本机架构的 vLLM wheel 或容器；起 Qwen3.5-9B 的 OpenAI 兼容 server；`curl` 通一次。具体软件版本与前置条件见 day 01 | 启动命令写进 `code/serve.sh`；第一条 latency 数字 |
 | **02** | 一个请求在 vLLM 里经历了什么 | 读 engine 主循环 + scheduler，跟一个请求从 add_request 到 output | 一张手画的请求路径图 + 3 个关键类名 |
 | **03** | KV cache 到底占多少显存 | 先推导全注意力 KV 公式，再按 Qwen3.5 的混合注意力与状态布局计算缓存池；三组长度与内存预算，各测两遍 | 推导 vs 张量存储对照表；区分载荷、预分配池与容量 |
-| **04** | 连续批处理与并发 | 并发 1/4/16/64 各测两轮，拆出 TTFT 和 TPOT；保留异常轮次 | 吞吐与延迟曲线，均值点与重复测量范围 |
-| **05** | 会做可复现的 benchmark | 用 `vllm bench serve`，固定版本、seed、输入输出长度和预热；同一配置跑三遍，计算样本方差和变异系数 | `code/bench.sh` + `results.csv`；输出吞吐 CV < 5%，延迟波动单独报告 |
-| **06** | 整合 | 预先写出延迟与失败门槛；从 day 04 选择候选；用两轮较长请求集合验证并发、延迟与温度 | 一页条件明确的工作点结论，含温度曲线；不外推线上到达负载 |
+| **04** | 会做可复现的 benchmark | 用 `vllm bench serve`，固定版本、seed、输入输出长度和预热；同一配置跑三遍，计算样本方差和变异系数 | `code/bench.sh` + `results.csv`；输出吞吐 CV < 5%，延迟波动单独报告 |
+| **05** | 连续批处理与并发 | 并发 1/4/16/64 各测两轮，拆出 TTFT 和 TPOT；保留异常轮次 | 吞吐与延迟曲线，均值点与重复测量范围 |
+| **06** | 整合 | 预先写出延迟与失败门槛；从 day 05 选择候选；用两轮较长请求集合验证并发、延迟与温度 | 一页条件明确的工作点结论，含温度曲线；不外推线上到达负载 |
 
 # Week 2 · 服务化进阶：量化、投机解码、多模型共存  `day 07–12`
 
@@ -128,7 +128,7 @@ Day 编号和目录一一对应：模型线是 `days/dayNN_topic-name/`，Agent 
 |---|---|---|---|
 | **37** | 架构谱系 | ViT + connector + LLM；三派对比（cross-attn / projector / early fusion） | 一张架构对比图 |
 | **38** | 拆一个真模型 | 挑一个开源 VLM，在 forward 里打印每步张量形状 | shape 流水账，能说清图像怎么变成 token |
-| **39** | 视觉 token 的代价 | 分辨率 / AnyRes tiling 策略如何影响 token 数；接 day 04 测延迟 | token 数 → 延迟的曲线 |
+| **39** | 视觉 token 的代价 | 分辨率 / AnyRes tiling 策略如何影响 token 数；接 day 05 测延迟 | token 数 → 延迟的曲线 |
 | **40** | 训一个 connector | 冻结 ViT 和 LLM，只训 projector，小数据集 | 训练前后的描述质量对比 |
 | **41** | VLM 评测（挑你关心的） | 空间关系、计数、OCR | 一个小 benchmark 的分数 |
 | **42** | 整合 | Cosmos Reason2 8B 在你这块卡上的可用性报告（延迟/显存/精度） | 一页，可直接判断能不能进生产 |

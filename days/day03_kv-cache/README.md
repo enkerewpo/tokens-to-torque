@@ -340,13 +340,13 @@ CUDA 总分配包含模型和其他张量，分配器保留内存又包含未使
 
 ### 缓存并发估算不等于已验证并发
 
-本节只生成短请求，没有实际同时运行 99 条完整长度请求。日志中的 99.29 是布局估算，执行上限仍为 64。day 04 才测量客户端并发及其延迟。
+本节只生成短请求，没有实际同时运行 99 条完整长度请求。日志中的 99.29 是布局估算，执行上限仍为 64。day 05 才测量客户端并发及其延迟。
 
 ## 6. 延伸
 
 重读混合缓存管理器文档的不同状态页大小与内存布局两节。[^hybrid] 对照 `MambaSpec` 的状态形状、dtype 和保留模式。[^cache-spec]
 
-下一步固定服务参数，只增加客户端并发。需要同时记录输出吞吐、首 token 延迟和每 token 耗时，见 day 04。
+day 04 先固定服务与负载，建立重复测量方法。day 05 再改变客户端并发，同时比较输出吞吐与请求延迟。
 
 [^qwen-config]: Qwen3.5-9B，[固定 revision 的 config.json](https://huggingface.co/Qwen/Qwen3.5-9B/blob/c202236235762e1c871ad0ccb60c8ee5ba337b9a/config.json)，`text_config.layer_types`、`num_key_value_heads`、`head_dim` 和线性注意力参数。
 [^qwen-card]: Qwen3.5-9B，[固定 revision 的模型卡](https://huggingface.co/Qwen/Qwen3.5-9B/blob/c202236235762e1c871ad0ccb60c8ee5ba337b9a/README.md)，Qwen3.5 Highlights 的 Efficient Hybrid Architecture。具体缓存字节以本次 vLLM 解析结果为准。

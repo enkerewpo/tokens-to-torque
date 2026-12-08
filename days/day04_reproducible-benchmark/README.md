@@ -1,4 +1,4 @@
-# Day 05 · 让 benchmark 可以重复比较
+# Day 04 · 让 benchmark 可以重复比较
 
 > **Phase** 1 · serving
 > **日期** 2026-12-08 · **机器** DGX Spark · [Spark] · **耗时** 约 9 min
@@ -19,7 +19,7 @@
 
 同一条命令连续运行三次，吞吐为什么不完全相同？本节的三个值是 52.454、52.246、52.258 token/s。配置没有改，测量值仍有变化。若只保留第一轮，无法看出这项变化有多大。
 
-day 04 比较了不同并发配置。它回答的是并发增加后，吞吐与延迟如何变化。本节固定并发为 4，测量相同条件下的运行波动。以后比较两个配置时，需要同时看配置间差异和各自的重复结果。
+day 03 已核对缓存布局与容量。本节先建立固定配置下的测量方法，再比较不同配置。客户端并发上限设为 4，表示同时最多有四条已发出但未完成的请求。这里取一个中间值作为重复测量的固定条件，不将它视为最优配置。day 05 再探索从 1 到 64 的并发范围。
 
 一次性能测量还包含一组容易遗漏的条件。提示长短决定输入工作量，输出长度决定生成工作量。预热数量决定哪些请求进入正式计时。客户端并发决定同时有多少条未完成请求。只保留服务的启动命令，无法重建这些条件。
 
@@ -155,11 +155,15 @@ CV 用于表达相对波动。若将指标从秒换成毫秒，均值和标准�
 
 因此，“方差小于 5%”没有说明归一化方法。本节约定输出吞吐的 CV 严格小于 5%。这是实验判据，不是统计定理，也不是对未来运行的保证。
 
-首 token 延迟（time to first token，TTFT）、后续 token 平均耗时（time per output token，TPOT）和端到端延迟也计算方差、标准差与 CV。它们作为描述性统计报告，不套用输出吞吐的通过判据。
+延迟指标也计算方差、标准差与 CV。它们作为描述性统计报告，不套用输出吞吐的通过判据。
 
 ### 2.6 请求间波动与运行间波动
 
-每轮中，不同请求的延迟可能不同。均值和第 95 百分位数（95th percentile，P95）描述这一轮的请求分布。day 04 已定义 TTFT、TPOT 与端到端延迟。
+首 token 延迟（time to first token，TTFT）是客户端从开始发送到收到首段生成输出的时间。端到端延迟（end-to-end latency，E2E）是从开始发送到收到全部输出的时间。计时在取得客户端并发许可后开始，包含服务端等待，不包含等待客户端许可的时间。[^client-timing]
+
+每输出 token 耗时（time per output token，TPOT）描述首个 token 之后的平均耗时。输出 token 数为 $N>1$ 时，$\operatorname{TPOT}=(\operatorname{E2E}-\operatorname{TTFT})/(N-1)$。vLLM 先逐请求计算，再汇总。[^metrics]
+
+每轮中，不同请求的延迟可能不同。均值和第 95 百分位数（95th percentile，P95）描述这一轮的请求分布。
 
 三轮测量还产生另一组数据。例如，将每轮平均 TTFT 分别记为 $x_1,x_2,x_3$。它们的标准差描述三轮平均值之间的变化，不是所有请求延迟的标准差。
 
@@ -177,9 +181,9 @@ CV 用于表达相对波动。若将指标从秒换成毫秒，均值和标准�
 
 ## 3. 动手
 
-### 3.1 沿用同一服务
+### 3.1 固定服务配置
 
-继续使用 day 04 的服务，不重新启动。硬件为 DGX Spark，模型为 Qwen3.5-9B，精度为 bf16。模型版本固定为 `c202236235762e1c871ad0ccb60c8ee5ba337b9a`。
+硬件为 DGX Spark，模型为 Qwen3.5-9B，精度为 bf16。模型版本固定为 `c202236235762e1c871ad0ccb60c8ee5ba337b9a`。三轮测量使用同一服务进程。
 
 容器使用 NGC `26.03-py3`。实际环境版本如下。
 
@@ -190,7 +194,7 @@ CV 用于表达相对波动。若将指标从秒换成毫秒，均值和标准�
 | Transformers | `4.57.5` |
 | 容器 CUDA | `13.2` |
 
-服务参数也与 day 04 一致。
+服务参数固定如下。
 
 | 参数 | 设置 |
 |---|---|
@@ -205,16 +209,27 @@ CV 用于表达相对波动。若将指标从秒换成毫秒，均值和标准�
 
 客户端并发固定为 4。服务端序列上限仍是 64，两者控制的位置不同。
 
-### 3.2 恢复相同的结果目录
+### 3.2 设置路径并启动服务
 
-以下命令从仓库根目录运行。`RUN_ROOT` 与 day 04 保持一致，`NAME` 对应同一个服务容器。
+以下命令从仓库根目录运行。`MODEL_DIR` 指向已下载的固定版本权重。`RUN_ROOT` 保存原始记录，`NAME` 指定服务容器。
 
 ```bash
+export MODEL_DIR="$HOME/path/to/Qwen3.5-9B"
 export RUN_ROOT="$PWD/private/week1"
+export RUN_DIR="$RUN_ROOT/server"
 export NAME=t2t-week1
+mkdir -p "$RUN_ROOT"
 ```
 
-这里不再次调用启动脚本。重复运行记录应来自同一服务进程。
+后续测量与导出保持这些路径不变。day 03 的缓存探针结束后，各次容器均已退出。
+
+启动供 day 04 到 day 06 使用的常驻服务。若已有同配置实例，应核对配置后沿用，跳过启动命令。
+
+```bash
+bash common/serve_spark.sh
+```
+
+脚本记录启动配置与软件版本。测量前核对各项设置与 §3.1 一致。切换教程时保持同一服务进程。
 
 ### 3.3 固定三轮的负载参数
 
@@ -244,13 +259,15 @@ export NAME=t2t-week1
 
 实验脚本固定并发为 4，重复三轮。三轮结果统一使用 `day05-c4` tag，并保留各轮原始记录。
 
+运行名称早于课程重新编号，保留原名以对应原始记录。
+
 ```bash
-bash days/day05_reproducible-benchmark/code/bench.sh
+bash days/day04_reproducible-benchmark/code/bench.sh
 ```
 
 不能仅保留三轮中最快的一轮。任何失败也属于实验记录，需要先分析原因，再决定是否另行重跑。
 
-三轮结束后，服务仍保留给 day 06。最终停止服务的步骤在 day 06 执行。
+三轮结束后，服务保留给 day 05 的并发扫描。最终停止服务的步骤在 day 06 执行。
 
 ### 3.5 导出逐轮结果与统计结果
 
@@ -261,8 +278,8 @@ python3 common/serving_results.py \
   --run-root "$RUN_ROOT" \
   --tag day05-c4 \
   --repeats 3 \
-  --output days/day05_reproducible-benchmark/results/results.csv \
-  --statistics days/day05_reproducible-benchmark/results/statistics.csv
+  --output days/day04_reproducible-benchmark/results/results.csv \
+  --statistics days/day04_reproducible-benchmark/results/statistics.csv
 ```
 
 `results.csv` 应保留三轮原值。`statistics.csv` 应使用 §2.5 的样本方差定义，分母为 $n-1$。核对实现时不能将总体方差与样本方差混用。
@@ -290,7 +307,7 @@ python3 common/serving_results.py \
 从逐轮 CSV 生成吞吐与延迟图。
 
 ```bash
-python scripts/plot_week1.py --day 05
+python scripts/plot_week1.py --day 04
 ```
 
 输出为 `site_src/assets/fig-round-spread-{light,dark}.svg`。图中保留全部三轮，纵轴放大局部范围以显示差异。虚线为三轮均值，不是通过门槛。
@@ -343,7 +360,7 @@ python scripts/plot_week1.py --day 05
 
 通过判据的是同一进程、同一请求集合下的输出吞吐。本节没有改变模型、并发或请求长度，也没有通过重启测试初始状态的影响。其他设置需要各自的重复测量。
 
-day 04 并发 16 的首轮差异仍未定位。它使用另一项并发配置，本节并发 4 的低 CV 不能替它作出结论。现有数据也不能确定本节三轮差异的单一原因。
+day 05 将分析并发 16 的两轮差异。那组记录使用另一项并发配置，本节并发 4 的低 CV 不能替它作出结论。现有数据也不能确定本节三轮差异的单一原因。
 
 
 ## 5. 踩坑
@@ -368,7 +385,7 @@ day 04 并发 16 的首轮差异仍未定位。它使用另一项并发配置，
 
 ### 5.3 三次结果接近不等于长期稳定
 
-这组三轮的吞吐 CV 很低，但 day 04 的并发 16 出现过更大的轮间差异。两组记录都保留。不能用并发 4 的结果宣布整个服务在所有负载下都稳定。
+这组三轮的吞吐 CV 很低，结论只适用于本节配置。day 05 将展示并发 16 下更大的轮间差异。不能用并发 4 的结果宣布整个服务在所有负载下都稳定。
 
 三次重复只覆盖这三轮运行。没有遇到偶发停顿，不表示这种停顿不存在。连续保持同一服务的结果，也不能说明重启后的变化有多大。
 
@@ -386,10 +403,12 @@ day 04 并发 16 的首轮差异仍未定位。它使用另一项并发配置，
 
 重读可复现性说明，区分随机状态与性能测量的复现范围。[^repro] 再对照随机数据集实现，检查种子与合成请求的关系。[^random-source]
 
-day 06 将并发扫描、重复波动和温度记录放在一起。选择可用配置时，需要明确允许的 TTFT、TPOT 和温度范围，再查看哪些已测配置符合这些条件。
+day 05 将固定条件、核对工作量和保留逐轮结果的方法用于并发比较。扫描数据每个配置只有两轮，需按实际轮数解释波动。day 06 再按明确的延迟与温度门槛选择配置。
 
 [^repro]: vLLM v0.17.1 官方文档，[Reproducibility，正文与 Setting the global seed](https://docs.vllm.ai/en/v0.17.1/usage/reproducibility/)。
 [^random-source]: vLLM v0.17.1 官方实现，[datasets.py，RandomDataset，L443–L468](https://github.com/vllm-project/vllm/blob/v0.17.1/vllm/benchmarks/datasets.py#L443-L468)。
 [^random-cli]: vLLM v0.17.1 官方文档，[bench serve，random dataset options](https://docs.vllm.ai/en/v0.17.1/cli/bench/serve/#random-dataset-options)。
 [^warmup]: vLLM v0.17.1 官方文档，[bench serve，num-warmups](https://docs.vllm.ai/en/v0.17.1/cli/bench/serve/#--num-warmups)；官方实现先执行[预热，L705–L728](https://github.com/vllm-project/vllm/blob/v0.17.1/vllm/benchmarks/serve.py#L705-L728)，再开始[正式计时，L789](https://github.com/vllm-project/vllm/blob/v0.17.1/vllm/benchmarks/serve.py#L789)。
 [^cache]: vLLM v0.17.1 官方文档，[Automatic Prefix Caching，Introduction](https://docs.vllm.ai/en/v0.17.1/features/automatic_prefix_caching/#introduction)。
+[^client-timing]: vLLM v0.17.1 官方实现，[serve.py，并发许可与请求函数调用，L777–L787](https://github.com/vllm-project/vllm/blob/v0.17.1/vllm/benchmarks/serve.py#L777-L787)；[endpoint_request_func.py，发送前开始计时，L191–L196](https://github.com/vllm-project/vllm/blob/v0.17.1/vllm/benchmarks/lib/endpoint_request_func.py#L191-L196)。
+[^metrics]: vLLM v0.17.1 官方实现，[serve.py，calculate_metrics，L442–L451](https://github.com/vllm-project/vllm/blob/v0.17.1/vllm/benchmarks/serve.py#L442-L451)，逐请求计算 TPOT 后再汇总。

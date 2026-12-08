@@ -384,7 +384,7 @@ $$
 | MQA / GQA[^mqa][^gqa] | KV cache 太大 | 表达能力略降 | day 03 |
 | 滑窗 / 线性注意力 / 混合架构 | 长序列的 $T^2$ 和缓存增长 | 远距离信息可能丢失 | day 03、本页 D.8 |
 | FlashAttention[^flash] | 注意力的显存带宽瓶颈 | 实现复杂、依赖硬件 | day 20 |
-| 连续批处理 + PagedAttention[^paged] | 吞吐低、缓存碎片 | 调度复杂度 | day 04 |
+| 连续批处理 + PagedAttention[^paged] | 吞吐低、缓存碎片 | 调度复杂度 | day 05 |
 | 量化到 INT4 / NVFP4 | 权重和带宽 | 精度损失需要评测 | day 08、附录 C |
 | 混合专家（MoE）[^moe] | 想要更多参数但不想更多计算 | 显存占用不降、路由不均衡 | day 07 |
 | LoRA[^lora] | 全参微调显存放不下 | 只能表示低秩的更新 | day 00、day 31 |

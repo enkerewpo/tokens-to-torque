@@ -3,7 +3,7 @@
 > **Phase** 1 · serving
 > **日期** 2026-12-08 · **机器** DGX Spark · [Spark] · **耗时** 验证约 21 min
 
-按预先设定的延迟门槛，从 day 04 的四个配置中选择候选，再做两轮较长验证。本次选择客户端并发 4。两轮输出吞吐约 52.2 token/s，首 token 延迟（time to first token，TTFT）的 P95 低于 322 ms。后续 token 平均耗时（time per output token，TPOT）的 P95 低于 75.3 ms。P95 指第 95 百分位数（95th percentile）。整段最高采样温度为 74 °C。
+按预先设定的延迟门槛，从 day 05 的四个配置中选择候选，再做两轮较长验证。本次选择客户端并发 4。两轮输出吞吐约 52.2 token/s，首 token 延迟（time to first token，TTFT）的 P95 低于 322 ms。后续 token 平均耗时（time per output token，TPOT）的 P95 低于 75.3 ms。P95 指第 95 百分位数（95th percentile）。整段最高采样温度为 74 °C。
 
 你会做这几件事：
 
@@ -16,11 +16,11 @@
 
 ## 1. 为什么要学这个
 
-day 04 的并发 64 达到约 411.188 token/s。并发 4 只有约 52.167 token/s。为什么最后选择后者？因为这项服务还要求 P95 TTFT 不超过 1000 ms，P95 TPOT 不超过 80 ms。最高吞吐的配置没有通过延迟条件。
+day 05 的并发 64 达到约 411.188 token/s。并发 4 只有约 52.167 token/s。为什么最后选择后者？因为这项服务还要求 P95 TTFT 不超过 1000 ms，P95 TPOT 不超过 80 ms。最高吞吐的配置没有通过延迟条件。
 
 吞吐描述整套服务每秒完成多少输出。延迟描述一条请求等待多久。同一配置可以提高总吞吐，同时让单条请求更慢。决定采用哪个配置，需要先写清允许的等待，再比较满足要求的配置。
 
-day 05 量出了固定配置的重复波动。低波动说明几次结果接近，却不说明延迟已经足够低。本节先用明确门槛筛选 day 04 的四个配置，再扩大请求集合验证候选。选择与验证分别保存结果，避免用验证结果反过来调整原来的门槛。
+day 04 量出了固定配置的重复波动。低波动说明几次结果接近，却不说明延迟已经足够低。本节先用明确门槛筛选 day 05 的四个配置，再扩大请求集合验证候选。选择与验证分别保存结果，避免用验证结果反过来调整原来的门槛。
 
 本节最终回答一个有边界的问题：指定模型、版本和请求长度下，四个已测并发中哪一个满足条件，并具有最高的平均吞吐。更换输入长度或到达方式后，需要重新检查。
 
@@ -32,7 +32,7 @@ day 05 量出了固定配置的重复波动。低波动说明几次结果接近�
 
 “并发 4”只是这组条件中的一个数。若将输入从本次的 256 个 token 改成更长的提示，服务的输入工作量就变了。若允许更多未完成请求，等待与批处理条件也会改变。因此，工作点需要连同实验配置一起保存。
 
-本次使用 day 04 的同一服务。客户端与服务都在 DGX Spark 上运行，HTTP 使用 `localhost`。请求采用原始补全接口，输入 256、输出 128 个 token。不附加聊天模板，不处理图像或视频。
+本次使用 day 05 的同一服务。客户端与服务都在 DGX Spark 上运行，HTTP 使用 `localhost`。请求采用原始补全接口，输入 256、输出 128 个 token。不附加聊天模板，不处理图像或视频。
 
 服务仍允许最多 64 条调度序列。候选中的“并发 4”限制客户端未完成请求数，没有把服务端的 `max_num_seqs` 改成 4。
 
@@ -89,10 +89,10 @@ $$
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../site_src/assets/fig-latency-throughput-dark.svg">
-  <img class="fig" alt="day 04 的吞吐与延迟实测对比：并发 16 和 64 吞吐更高但越过延迟门槛，并发 4 在通过的配置中吞吐最高；保留两轮测量差异" src="../../site_src/assets/fig-latency-throughput-light.svg">
+  <img class="fig" alt="day 05 的吞吐与延迟实测对比：并发 16 和 64 吞吐更高但越过延迟门槛，并发 4 在通过的配置中吞吐最高；保留两轮测量差异" src="../../site_src/assets/fig-latency-throughput-light.svg">
 </picture>
 
-图中使用 day 04 的逐轮数据。每个配置有两次测量，范围表示已观测到的两轮差异。范围不是置信区间，也没有覆盖所有未来运行。图上的吞吐与延迟均值用于比较形状，是否通过仍由逐轮门槛决定。
+图中使用 day 05 的逐轮数据。每个配置有两次测量，范围表示已观测到的两轮差异。范围不是置信区间，也没有覆盖所有未来运行。图上的吞吐与延迟均值用于比较形状，是否通过仍由逐轮门槛决定。
 
 TTFT 横轴采用对数刻度（logarithmic scale）。相同距离表示相同倍数，不能按横向距离直接估计毫秒差。这样既能看清约百毫秒的点，也能容纳数千毫秒的点。TPOT 横轴使用普通线性刻度，两张图的横向距离不能互相比较。
 
@@ -116,7 +116,7 @@ $$
 
 $600\bar q$ 先将预计时长换成预计输出 token 数。再除以每条请求的 128 个输出 token，得到预计请求数。向上取整到 $C$ 的整数倍，并至少保留 64 条请求。
 
-本次 $C=4$，day 04 的扫描均值为 $\bar q=52.166800854$ token/s。逐步代入：
+本次 $C=4$，day 05 的扫描均值为 $\bar q=52.166800854$ token/s。逐步代入：
 
 $$
 \frac{600\times52.166800854}{128}\approx244.532\ \text{条请求},
@@ -133,7 +133,7 @@ $$
 
 ### 2.5 闭环结果的解释范围
 
-客户端使用闭环负载（closed-loop load）：每完成一条，再补发一条，直到请求集合耗尽。计时从获得客户端并发许可后开始，包含服务端等待，不包含等待客户端许可的时间。相关计时边界见 day 04。[^load]
+客户端使用闭环负载（closed-loop load）：每完成一条，再补发一条，直到请求集合耗尽。计时从获得客户端并发许可后开始，包含服务端等待，不包含等待客户端许可的时间。相关计时边界见 day 05。[^load]
 
 因此，本节结果对应至多四条未完成请求的本机测试。独立到达的线上请求可能在入口排队，不能据此推导它们的延迟。
 
@@ -147,9 +147,9 @@ $$
 
 ### 2.6 为什么选完还要验证
 
-扫描和验证改变的是正式请求数。day 04 每轮为 64 条，day 06 每轮为 248 条。其余模型、服务参数、请求长度和并发保持一致。较长集合让候选运行更久，但不自动扩大到其他负载类型。
+扫描和验证改变的是正式请求数。day 05 每轮为 64 条，day 06 每轮为 248 条。其余模型、服务参数、请求长度和并发保持一致。较长集合让候选运行更久，但不自动扩大到其他负载类型。
 
-验证时重新检查失败数、尾部延迟与温度。day 05 的吞吐变异系数（coefficient of variation，CV）衡量三轮吞吐是否接近。这里的门槛检查等待时间是否满足要求。即使三个数非常接近，它们也可能同时超过门槛，因此两项检查不能互相替代。
+验证时重新检查失败数、尾部延迟与温度。day 04 的吞吐变异系数（coefficient of variation，CV）衡量三轮吞吐是否接近。这里的门槛检查等待时间是否满足要求。即使三个数非常接近，它们也可能同时超过门槛，因此两项检查不能互相替代。
 
 两轮验证提供两个正式窗口。温度曲线则覆盖客户端启动、预热和两轮测量。报告需要同时保留这两种时间范围，不能把整段遥测峰值写成某轮正式窗口的峰值。
 
@@ -171,9 +171,9 @@ $$
 
 ```bash
 python3 days/day06_operating-point/code/select.py \
-  days/day04_continuous-batching/results/results.csv
+  days/day05_continuous-batching/results/results.csv
 python3 days/day06_operating-point/code/select.py \
-  days/day04_continuous-batching/results/results.csv --validation-prompts
+  days/day05_continuous-batching/results/results.csv --validation-prompts
 ```
 
 本次输出分别为 4 和 248。脚本逐轮检查门槛，再比较通过配置的平均吞吐。没有通过的配置时会退出，不自动放宽门槛。
@@ -187,7 +187,7 @@ python3 days/day06_operating-point/code/select.py \
 | 16 | 165.997 | 9140.62 | 148.05 | 76 | 否 |
 | 64 | 411.188 | 4841.90 | 147.33 | 76 | 否 |
 
-这些数来自 [day 04 的逐轮 CSV](https://github.com/enkerewpo/tokens-to-torque/blob/main/days/day04_continuous-batching/results/results.csv)。并发 4 在通过的两点中具有更高吞吐。
+这些数来自 [day 05 的逐轮 CSV](https://github.com/enkerewpo/tokens-to-torque/blob/main/days/day05_continuous-batching/results/results.csv)。并发 4 在通过的两点中具有更高吞吐。
 
 ### 3.3 运行两轮验证
 
@@ -277,7 +277,7 @@ $$
 
 这些差值只描述已观测值与门槛的距离。它们不是统计置信界限，也没有证明后续运行一定保有相同距离。单轮 P95 端到端延迟为 9.827 和 9.807 s。端到端没有另设通过门槛，仍保留它以说明完整回答的等待时间。
 
-day 04 的并发 4 均值是 52.167 token/s，day 05 三轮均值是 52.319 token/s。本次两轮均值是 52.212 token/s。三组的并发与请求长度一致，正式请求总数和测量窗口不同。这里分别报告，未将三组混合成一项 CV。
+day 05 的并发 4 均值是 52.167 token/s，day 04 三轮均值是 52.319 token/s。本次两轮均值是 52.212 token/s。三组的并发与请求长度一致，正式请求总数和测量窗口不同。这里分别报告，未将三组混合成一项 CV。
 
 ### 4.3 温度记录覆盖多长时间
 
@@ -306,7 +306,7 @@ day 04 的并发 4 均值是 52.167 token/s，day 05 三轮均值是 52.319 toke
 
 ### 5.2 吞吐 CV 不能代替工作点验证
 
-day 05 的 0.223% 吞吐 CV 来自 64 条请求的三轮实验。本节扩大到每轮 248 条，再单独核对尾部延迟和温度。结果仍通过门槛，但这项结论来自两轮验证数据，不能由原来的 CV 直接推出。
+day 04 的 0.223% 吞吐 CV 来自 64 条请求的三轮实验。本节扩大到每轮 248 条，再单独核对尾部延迟和温度。结果仍通过门槛，但这项结论来自两轮验证数据，不能由原来的 CV 直接推出。
 
 两组实验的请求数不同，各自保留结果。把它们合并计算一个更低的 CV，会模糊重复实验的条件。重复次数增加时，需要先确认被重复的任务定义是否保持一致。
 
@@ -328,5 +328,5 @@ day 05 的 0.223% 吞吐 CV 来自 64 条请求的三轮实验。本节扩大到
 
 下一步比较量化方案时，保留本节模型、版本、长度、并发和采样设置。只有这些条件一致，吞吐与延迟差异才有明确的比较对象。
 
-[^load]: vLLM v0.17.1，[Benchmark CLI，Load Pattern Configuration](https://docs.vllm.ai/en/v0.17.1/benchmarking/cli/#load-pattern-configuration)，到达速率与客户端并发约束。客户端计时的具体位置见 day 04 的固定版本源码链接。
+[^load]: vLLM v0.17.1，[Benchmark CLI，Load Pattern Configuration](https://docs.vllm.ai/en/v0.17.1/benchmarking/cli/#load-pattern-configuration)，到达速率与客户端并发约束。客户端计时的具体位置见 day 05 的固定版本源码链接。
 [^warmup]: vLLM v0.17.1，[bench serve 的 num-warmups](https://docs.vllm.ai/en/v0.17.1/cli/bench/serve/#--num-warmups)，以及[预热与正式计时实现](https://github.com/vllm-project/vllm/blob/v0.17.1/vllm/benchmarks/serve.py#L705-L789)。

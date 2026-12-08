@@ -1279,7 +1279,7 @@ def fig_mixed_step(p):
 
 def fig_benchmark_controls(p):
     W, H = 760, 350
-    b = _concept_title(p, W, "相同配置，仍要保留逐轮观测", "day 05：同一服务进程，重复三轮")
+    b = _concept_title(p, W, "相同配置，仍要保留逐轮观测", "day 04：同一服务进程，重复三轮")
     b.append(box(24, 82, 340, 234, p["box"], BLUE))
     b.append(box(396, 82, 340, 234, p["box"], GREEN))
     b.append(text(44, 112, "保持固定", fs(W, 1.06), BLUE, weight="700"))
@@ -1316,7 +1316,7 @@ def fig_request_window(p):
 
 def fig_operating_gate(p):
     W, H = 760, 355
-    b = _concept_title(p, W, "先逐轮过门槛，再比较平均吞吐", "选择范围：day 04 已测的四个客户端并发配置")
+    b = _concept_title(p, W, "先逐轮过门槛，再比较平均吞吐", "选择范围：day 05 已测的四个客户端并发配置")
     b.append(text(24, 91, "候选并发", fs(W), p["fg"], weight="600"))
     for i, value in enumerate((1, 4, 16, 64)):
         y = 107 + i * 47

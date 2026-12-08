@@ -369,7 +369,7 @@ Jetson AGX Thor（120 W），vLLM 0.22.1（NGC `26.06-py3` 容器），Qwen3.5-0
   <img class="fig" alt="实测：并发上限 8 时同时发 12 条，8 条进入批次、4 条等待；先进入的 4.26 秒完成，排队的 5.44 秒，差的 1.18 秒是等待时间" src="../../site_src/assets/fig-queue-measured-light.svg">
 </picture>
 
-这里也能看出 `max_num_seqs` 和 KV cache 是两个独立的限制。缓存能装 102 985 个 token，12 条请求最多用 12 × 2048 ≈ 24 600 个，远没到上限，排队完全是并发数上限造成的。day 04 会把这两个限制分开扫。
+这里也能看出 `max_num_seqs` 和 KV cache 是两个独立的限制。缓存能装 102 985 个 token，12 条请求最多用 12 × 2048 ≈ 24 600 个，远没到上限，排队完全是并发数上限造成的。day 05 会把这两个限制分开扫。
 
 ## 5. 踩坑
 

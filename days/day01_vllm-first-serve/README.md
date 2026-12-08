@@ -18,7 +18,7 @@
 
 day 00 的 `chat.py` 每次运行都要重新加载 18 GB 权重，耗时约 40 秒，并且一次只服务一个请求。实际部署中的用法相反：模型常驻在机器上，请求陆续到达，由服务决定处理顺序，以及哪些请求可以合并计算。
 
-这个服务是 Phase 1 后续五天的实验平台。day 02 读它的源码，day 03 计算它的 KV cache 占用，day 04 测量并发下的吞吐，day 05 建立可复现的 benchmark。因此目标不只是启动成功，还包括启动过程可复现，以及每个参数的含义清楚。
+这个服务是 Phase 1 后续五天的实验平台。day 02 读它的源码，day 03 计算它的 KV cache 占用，day 04 建立可复现的 benchmark，day 05 测量并发下的吞吐。因此目标不只是启动成功，还包括启动过程可复现，以及每个参数的含义清楚。
 
 ## 2. 背景
 
@@ -35,7 +35,7 @@ day 00 的脚本按顺序做四件事：启动进程、加载权重、回答一�
 | 同时处理的请求数 | 一个 | 多个，服务自行排队与合并 |
 | 结束 | 回答完毕即退出 | 持续等待下一个请求 |
 
-其中“多个请求合并计算”称为**批处理**（batching）。GPU 一次只处理一个请求时，矩阵乘法的一边很窄，大部分算力闲置。把多个请求的 token 合并成一个更大的矩阵一起计算，耗时几乎不变，吞吐成倍增加。vLLM 采用的方案称为**连续批处理**（continuous batching），§2.5 说明其原理，day 04 测量其效果。
+其中“多个请求合并计算”称为**批处理**（batching）。GPU 一次只处理一个请求时，矩阵乘法的一边很窄，大部分算力闲置。把多个请求的 token 合并成一个更大的矩阵一起计算，耗时几乎不变，吞吐成倍增加。vLLM 采用的方案称为**连续批处理**（continuous batching），§2.5 说明其原理，day 05 测量其效果。
 
 ### 2.2 OpenAI 兼容 API
 
@@ -109,7 +109,7 @@ vLLM 在每一步重新决定本轮计算哪些请求。已完成的请求立即
   <img class="fig" alt="静态批处理里短请求算完要空等整批结束；连续批处理每步重新调度，请求答完即离场，新请求立刻补位" src="../../site_src/assets/fig-batching-light.svg">
 </picture>
 
-day 04 把并发从 1 增加到 64，测量吞吐的增长和延迟的代价。
+day 05 把并发从 1 增加到 64，测量吞吐的增长和延迟的代价。
 
 **分页的 KV cache**（PagedAttention）。[附录 D.8](../../appendix/transformer.md) 说明了模型为避免每步重算，要保存每个 token 的 K、V。这块缓存随生成长度增长。一条请求最终生成多少 token，在请求到达时并不知道。用户可能只问一句，也可能要求写两千字。
 
@@ -132,7 +132,7 @@ Maximum concurrency for 8,192 tokens per request: 107.32x
 
 最后一行的含义是：若每条请求都占满 8192 个 token，缓存可同时容纳 107 条。块大小 528 是这个模型特有的。它是混合注意力结构（day 00 §2.9），vLLM 要把全注意力层的页大小对齐到线性注意力层的页大小，因此取了这个值。纯注意力模型的块大小通常是 16。day 03 用公式核对这几个数。
 
-**prefill 与 decode 混合调度**。[附录 D.8](../../appendix/transformer.md) 指出，prefill 受算力限制，decode 受内存带宽限制。一批中只有 decode 时算力闲置，只有 prefill 时带宽闲置。vLLM 的调度器把两类计算放进同一步。它还能把长提示的 prefill 切成多段，分几步完成，称为分块预填充（chunked prefill），避免一条长请求阻塞其他请求。day 04 观察它对延迟分布的影响。
+**prefill 与 decode 混合调度**。[附录 D.8](../../appendix/transformer.md) 指出，prefill 受算力限制，decode 受内存带宽限制。一批中只有 decode 时算力闲置，只有 prefill 时带宽闲置。vLLM 的调度器把两类计算放进同一步。它还能把长提示的 prefill 切成多段，分几步完成，称为分块预填充（chunked prefill），避免一条长请求阻塞其他请求。day 05 观察它对延迟分布的影响。
 
 **编译与图捕获**。启动日志中的 `torch.compile took 55.93 s` 和随后的 CUDA graph 捕获，把每步 decode 的算子融合，并预先录制 kernel 启动序列。这与批处理无关，只是把同一份计算做得更快。单请求（batch=1）也能快 1.6 倍，原因在此。
 
@@ -164,7 +164,7 @@ outs = llm.generate(texts, SamplingParams(temperature=0, max_tokens=60))
 
 两点注意。提示必须先经过 chat template，否则模型收到的是无格式文本，无法识别对话结构。机器上已有服务在运行时，`gpu_memory_utilization` 必须调小，否则两个进程争用同一块内存。
 
-`llm.generate()` 接收一个列表，vLLM 内部自动合并这些提示。day 05 的 benchmark 和 day 31 的超参扫描都用这条路径。
+`llm.generate()` 接收一个列表，vLLM 内部自动合并这些提示。day 04 的 benchmark 和 day 31 的超参扫描都用这条路径。
 
 命令行子命令（`vllm --help`）：
 
@@ -172,7 +172,7 @@ outs = llm.generate(texts, SamplingParams(temperature=0, max_tokens=60))
 |---|---|---|
 | `serve` | 启动 OpenAI 兼容服务 | 本节 |
 | `chat` / `complete` | 向已运行的服务发一句话，无需写 curl | 本节，快速验证 |
-| `bench` | 官方压测工具（吞吐、延迟分布） | day 05 |
+| `bench` | 官方压测工具（吞吐、延迟分布） | day 04 |
 | `run-batch` | 读取文件中的批量请求，结果写回文件 | 暂不使用 |
 | `collect-env` | 打印环境信息，提 issue 时附上 | 排错时 |
 
@@ -196,7 +196,7 @@ vllm serve --help=ModelConfig       # 查一整组
 |---|---|
 | `--max-model-len` | 单个请求的最大 token 数（提示 + 生成）。不指定时取模型 config 中的最大值。这个模型是 262144，会使 KV cache 预留量非常大 |
 | `--gpu-memory-utilization` | vLLM 允许占用的内存比例（§2.4） |
-| `--max-num-seqs` | 同时处理的最大请求数。day 04 调整它观察吞吐 |
+| `--max-num-seqs` | 同时处理的最大请求数。day 05 调整它观察吞吐 |
 | `--enable-lora` / `--lora-modules` / `--max-lora-rank` | 挂载 adapter（§3.4） |
 | `--dtype` | 权重精度，默认按 config（这个模型是 bf16） |
 | `--port` | 监听端口 |
@@ -210,7 +210,7 @@ GPU KV cache size: 895,946 tokens                          ← 缓存可容纳�
 Application startup complete.                              ← 可以发送请求
 ```
 
-服务另有一个 Prometheus 指标端点，day 05 使用：
+服务另有一个 Prometheus 指标端点，day 04 使用：
 
 ```bash
 curl -s localhost:8000/metrics | grep -E "^vllm:(num_requests|gpu_cache)" | head
@@ -447,7 +447,7 @@ Jetson AGX Thor（120 W），vLLM 0.22.1（NGC `26.06-py3` 容器），Qwen3.5-9
 | vLLM | 80.8 ms | 62.0 ms | 16.1 token/s | 0（常驻） |
 | 加速比 | 3.3× | 1.6× | 1.6× | |
 
-以上是单请求的结果。vLLM 在此的优势来自实现细节：CUDA graph 消除每步 decode 的启动开销，算子经过融合，注意力使用分页的 KV cache。并发下差距会进一步拉大，day 04 测量这条曲线。
+以上是单请求的结果。vLLM 在此的优势来自实现细节：CUDA graph 消除每步 decode 的启动开销，算子经过融合，注意力使用分页的 KV cache。并发下差距会进一步拉大，day 05 测量这条曲线。
 
 验算 §2.3 的式子：$0.0808 + 0.0620 \times 127 = 7.95$ s，实测 7.96 s。
 
@@ -481,7 +481,7 @@ vLLM 报告的 KV cache 容量：base 895 946 token，挂载 adapter 后 879 130
    | `enable_thinking: false` | 17 |
 
    关闭方法是在请求中加 `"chat_template_kwargs": {"enable_thinking": false}`。这不是 OpenAI 的官方字段，是 vLLM 的扩展。day 00 在代码中调用 `apply_chat_template(enable_thinking=False)`，到服务端换成这个入口。`code/ui/index.html` 默认关闭，可在设置中打开查看推理过程。
-3. **热身不止一次。** 前两次请求明显更慢（端到端 11.6 s、11.1 s），第三次起才稳定在 8.0 s。只热身一次就开始统计会把数字抬高 40%。day 05 做 benchmark 时专门处理这一点。
+3. **热身不止一次。** 前两次请求明显更慢（端到端 11.6 s、11.1 s），第三次起才稳定在 8.0 s。只热身一次就开始统计会把数字抬高 40%。day 04 做 benchmark 时专门处理这一点。
 4. **`TextIteratorStreamer` 返回的是文本块，不是 token。** 写 `baseline_hf.py` 时按块数计算 TPOT，得到 127 ms/token。改为从返回序列的长度统计真实 token 数之后是 101 ms/token，相差 25%。SSE 一侧有同样的问题（§3.5）。凡是用流式回调次数估计 token 速度的地方，都要先确认一次回调是否等于一个 token。
 5. **serving 必须另起一个容器。** `t2t` 是 pytorch 镜像，vLLM 在 Jetson 上要用 NGC 的 vllm 镜像，一个容器只能有一个镜像。约定和理由见 [SETUP](../../SETUP.md#为什么-serving-要另起一个容器)。
 6. **离线用法退出时打印一段 `UnicodeDecodeError` 的 traceback。** 结果此时已经输出完毕。这是 torch 在解释器退出阶段清理算子表时的报错，与用户代码无关。答案在 traceback 上方两屏处。

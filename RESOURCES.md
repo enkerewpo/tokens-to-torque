@@ -6,7 +6,7 @@
 
 - ✓ [**Jetson AI Lab — Tutorials**](https://www.jetson-ai-lab.com/tutorials/) ← **主材料，几乎覆盖你六条线的一半**
   - Introduction to GenAI on Jetson（Ollama 快试 / vLLM 求性能）
-  - GenAI Benchmarking: LLMs and VLMs on Jetson（day 05 用）
+  - GenAI Benchmarking: LLMs and VLMs on Jetson（day 04 用）
   - Speculative Decoding on Jetson（MTP / DFlash / DSpark，day 09 用）
   - TensorRT Edge-LLM on Jetson（量化 → ONNX → C++ 推理，day 08 用）
   - **Fine-tune LLMs on Jetson**（Full SFT 4B / LoRA 9B / QLoRA 27B，day 00 和 day 32 用）
@@ -24,7 +24,7 @@
 
 - vLLM 官方文档 + 源码：`vllm/v1/core/sched/`（scheduler）、`vllm/v1/worker/`（执行）
 - PagedAttention 论文（Efficient Memory Management for LLM Serving, SOSP'23）— day 03 的理论来源
-- Orca: 连续批处理的原始论文（OSDI'22）— day 04
+- Orca: 连续批处理的原始论文（OSDI'22）— day 05
 - SGLang + RadixAttention 论文 — day 11，agent 场景的 prefix 复用
 - ✓ [How to Run vLLM on Jetson AGX Thor](https://blog.aetherix.com/how-to-run-vllm-on-jetson-agx-thor/)
 
