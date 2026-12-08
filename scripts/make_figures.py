@@ -1160,6 +1160,184 @@ def fig_preempt(p):
         "释放它的块并把已算进度清零，它回到等待队列队首，下一轮从头重算"))
 
 
+# -------------------------------------------------------- day 03–06 概念图
+# 机制示意不代表逐 step 的运行轨迹；字节布局与筛选结果来自对应教程的实测记录。
+def _concept_title(p, w, title, note):
+    return [text(24, 30, title, fs(w, 1.06), p["fg"], weight="700"),
+            text(24, 55, note, fs(w, .88), p["sub"])]
+
+
+def _concept_arrow(p, x1, y1, x2, y2):
+    # 只用于水平或垂直的短连接线，不改变已有图的 marker 定义。
+    if y1 == y2:
+        tip = f"M{x2 - 6} {y2 - 4}L{x2} {y2}L{x2 - 6} {y2 + 4}"
+    else:
+        tip = f"M{x2 - 4} {y2 - 6}L{x2} {y2}L{x2 + 4} {y2 - 6}"
+    return (f'<path d="M{x1} {y1}L{x2} {y2}" fill="none" stroke="{p["sub"]}" stroke-width="1.5"/>'
+            f'<path d="{tip}" fill="none" stroke="{p["sub"]}" stroke-width="1.5"/>')
+
+
+def fig_hybrid_cache(p):
+    W, H = 760, 330
+    b = _concept_title(p, W, "同一条请求，两种缓存", "Qwen3.5-9B · 本次缓存模式的逻辑布局示意")
+    for x, title, color in ((24, "8 层全注意力", BLUE), (398, "24 层线性注意力", GREEN)):
+        b.append(box(x, 80, 338, 206, p["box"], p["line"]))
+        b.append(text(x + 18, 108, title, fs(W), color, weight="700"))
+    b.append(text(42, 136, "每层为历史 token 保留 K、V", fs(W, .88), p["sub"]))
+    for ri, label in enumerate(("K", "V")):
+        y = 157 + ri * 42
+        b.append(text(43, y + 23, label, fs(W), BLUE, weight="600"))
+        for j in range(6):
+            b.append(box(71 + j * 40, y, 34, 30, p["dim"], BLUE, rx=4))
+        b.append(text(320, y + 22, "…", fs(W), p["sub"]))
+    b.append(text(42, 265, "历史变长 → 有效 KV 增多", fs(W, .88), p["fg"]))
+    b.append(text(416, 136, "每层保留一份请求状态", fs(W, .88), p["sub"]))
+    b.append(box(422, 157, 286, 72, p["dim"], GREEN))
+    b.append(text(565, 185, "卷积状态 + 递推状态", fs(W), p["fg"], anchor="middle"))
+    b.append(text(565, 211, "新 token 到来时更新", fs(W, .88), p["sub"], anchor="middle"))
+    b.append(text(416, 265, "历史变长 → 状态形状不变", fs(W, .88), p["fg"]))
+    b.append(text(24, 315, "这是单请求的有效数据布局；预分配缓存池还包含空闲页与填充。", fs(W, .88), p["sub"]))
+    return svg(W, H, "".join(b), label="8 层全注意力按 token 保存 KV，24 层线性注意力按请求更新固定形状的状态")
+
+
+def fig_cache_pool(p):
+    W, H = 760, 570
+    b = _concept_title(p, W, "从设备预算到共享缓存池", "结构示意；长条宽度不表示内存比例")
+    b.append(box(24, 76, 712, 47, p["box"], p["line"]))
+    b.append(text(42, 106, "设备总量 × 预算比例", fs(W), p["fg"]))
+    b.append(_concept_arrow(p, 237, 100, 267, 100))
+    b.append(text(281, 106, "扣除模型与运行开销", fs(W), p["fg"]))
+    b.append(_concept_arrow(p, 480, 100, 514, 100))
+    b.append(text(531, 106, "确定缓存预算", fs(W), GREEN, weight="600"))
+    for y, title, label, color in ((151, "全注意力页", "528 token × 4096 B = 2,162,688 B", BLUE),
+                                  (199, "状态页", "2,146,304 B + 填充 16,384 B", GREEN)):
+        b.append(text(24, y + 25, title, fs(W, .88), p["fg"]))
+        b.append(box(145, y, 591, 36, p["dim"], color, rx=5))
+        b.append(text(440, y + 24, label, fs(W), p["fg"], anchor="middle"))
+    b.append(text(24, 265, "四组，每组 8 层；统一页大小 P = 2,162,688 B", fs(W), p["fg"], weight="600"))
+    for i, title in enumerate(("全注意力组", "状态组 1", "状态组 2", "状态组 3")):
+        x = 24 + i * 182
+        b.append(box(x, 282, 166, 46, p["box"], BLUE if i == 0 else GREEN, rx=6))
+        b.append(text(x + 83, 311, title + " ×8", fs(W, .88), p["fg"], anchor="middle"))
+        b.append(f'<path d="M{x + 83} 328V344H380" fill="none" stroke="{p["line"]}" stroke-width="1.5"/>')
+    b.append(_concept_arrow(p, 380, 344, 380, 368))
+    b.append(box(24, 370, 712, 137, p["dim"], p["line"]))
+    b.append(text(42, 398, "8 个共享存储池", fs(W), p["fg"], weight="600"))
+    b.append(text(42, 425, "每池 N_b 个页", fs(W, .88), p["sub"]))
+    b.append(text(42, 452, "各组申请不同块位置", fs(W, .88), p["sub"]))
+    for i in range(8):
+        y = 385 + i * 13
+        for j in range(7):
+            b.append(box(263 + j * 51, y, 45, 8, p["box"], p["line"], rx=2))
+        b.append(text(650, y + 8, "…", fs(W, .8), p["sub"]))
+    b.append(text(24, 539, "总分配量 = 8 × N_b × P", fs(W, 1.06), GREEN, weight="700"))
+    b.append(text(402, 539, "四组共用块空间，不再乘以 4", fs(W, .88), p["sub"]))
+    return svg(W, H, "".join(b), label="GPU 预算扣除模型和运行开销后确定缓存预算，四组各八层共用八个 N_b 页存储池")
+
+
+def fig_batch_timeline(p):
+    W, H = 760, 405
+    b = _concept_title(p, W, "请求在 step 边界加入与退出", "机制示意；列宽不表示实测 step 耗时")
+    x0, cw = 184, 82
+    for j in range(6):
+        b.append(text(x0 + j * cw + 35, 88, f"step {j + 1}", fs(W, .88), p["sub"], anchor="middle"))
+        b.append(f'<path d="M{x0 + j * cw - 5} 99V342" stroke="{p["line"]}" stroke-dasharray="3 5"/>')
+    # 同样的 A/B 起点，C 已在等待；固定批次要等 B 完成才能接纳 C。
+    for title, y0, rows in (("静态批处理", 111, (("A", 0, 2), ("B", 0, 4), ("C", 4, 6))),
+                             ("连续批处理", 244, (("A", 0, 2), ("B", 0, 4), ("C", 2, 4)))):
+        b.append(text(24, y0 + 22, title, fs(W), p["fg"], weight="600"))
+        for row, (name, start, end) in enumerate(rows):
+            y = y0 + row * 32
+            b.append(text(157, y + 20, name, fs(W), p["fg"], anchor="middle"))
+            if name == "C":
+                b.append(box(x0, y, start * cw - 9, 25, p["dim"], p["line"], rx=4))
+                b.append(text(x0 + start * cw / 2 - 4, y + 18, "等待", fs(W, .8), p["sub"], anchor="middle"))
+            for j in range(start, end):
+                b.append(box(x0 + j * cw, y, cw - 9, 25, p["box"], GREEN if name == "C" else BLUE, rx=4))
+        if title == "静态批处理":
+            b.append(text(x0 + cw * 2, y0 + 19, "A 已完成，等待整批结束", fs(W, .8), p["sub"]))
+    b.append(text(24, 378, "A 完成后，连续批处理可在下一 step 接纳 C；仍受 token 配额与缓存限制。", fs(W, .88), p["sub"]))
+    return svg(W, H, "".join(b), label="静态批处理等待整批结束，连续批处理在 A 完成后的下一 step 接纳等待的 C；示意而非性能测量")
+
+
+def fig_mixed_step(p):
+    W, H = 760, 275
+    b = _concept_title(p, W, "一个 step 可以同时包含两类 token", "调度示意；色块宽度不对应本次实际 token 数")
+    b.append(box(24, 83, 712, 113, p["dim"], p["line"]))
+    b.append(text(42, 111, "本次 token 预算：2048", fs(W), p["fg"], weight="600"))
+    parts = ((42, 214, "已有请求的 decode", "通常每请求 1 token", BLUE),
+             (266, 286, "新请求的 prefill 分块", "剩余配额内计算提示 token", GREEN),
+             (562, 156, "未使用配额", "不要求填满", p["sub"]))
+    for x, w, title, sub, color in parts:
+        b.append(box(x, 126, w, 52, p["box"], color, rx=5))
+        b.append(text(x + w / 2, 148, title, fs(W, .88), p["fg"], anchor="middle"))
+        b.append(text(x + w / 2, 168, sub, fs(W, .8), p["sub"], anchor="middle"))
+    b.append(text(24, 226, "decode token 数 + 本轮 prefill token 数 ≤ 2048", fs(W), p["fg"], weight="600"))
+    b.append(text(24, 253, "请求条数与 token 数是两个计数；未完成的提示可留到后续 step。", fs(W, .88), p["sub"]))
+    return svg(W, H, "".join(b), label="同一个 step 在 2048 token 预算内调度 decode 与分块 prefill，未使用配额不要求填满")
+
+
+def fig_benchmark_controls(p):
+    W, H = 760, 350
+    b = _concept_title(p, W, "相同配置，仍要保留逐轮观测", "day 05：同一服务进程，重复三轮")
+    b.append(box(24, 82, 340, 234, p["box"], BLUE))
+    b.append(box(396, 82, 340, 234, p["box"], GREEN))
+    b.append(text(44, 112, "保持固定", fs(W, 1.06), BLUE, weight="700"))
+    b.append(text(416, 112, "逐轮记录", fs(W, 1.06), GREEN, weight="700"))
+    fixed = ("模型、版本与服务参数", "seed 42；相同请求集合", "64 请求；输入 256 / 输出 128", "客户端并发 4；每轮预热 4 条", "关闭前缀缓存；相同计时边界")
+    observed = ("实际完成数、失败数与 token 数", "输出吞吐", "TTFT、TPOT 与端到端延迟", "原始客户端结果与服务端增量")
+    for i, label in enumerate(fixed):
+        b.append(text(44, 148 + i * 32, label, fs(W, .88), p["fg"]))
+    for i, label in enumerate(observed):
+        b.append(text(416, 148 + i * 32, label, fs(W, .88), p["fg"]))
+    b.append(text(416, 287, "温度：另记整组遥测范围", fs(W, .88), p["sub"]))
+    b.append(text(24, 339, "固定 seed 不会固定系统调度、网络耗时或温度。", fs(W, .88), p["sub"]))
+    return svg(W, H, "".join(b), label="重复实验固定模型配置请求集合并发预热和计时边界，逐轮记录完成情况吞吐延迟与原始结果")
+
+
+def fig_request_window(p):
+    W, H = 760, 302
+    b = _concept_title(p, W, "有限请求集合包含开始与结束阶段", "闭环负载示意；曲线不是逐请求实测轨迹，时间轴无数值刻度")
+    b.append(text(24, 87, "未完成请求数", fs(W, .88), p["sub"]))
+    b.append(f'<path d="M70 99V232H724" fill="none" stroke="{p["sub"]}" stroke-width="1.5"/>')
+    b.append(f'<path d="M70 133H710" stroke="{p["line"]}" stroke-dasharray="5 4"/>')
+    b.append(text(54, 139, "C", fs(W), p["fg"], anchor="end"))
+    b.append(f'<path d="M74 229L172 133H545L699 229Z" fill="{BLUE}" fill-opacity=".08"/>')
+    b.append(f'<path d="M74 229L172 133H545L699 229" fill="none" stroke="{BLUE}" stroke-width="3"/>')
+    for x in (172, 545):
+        b.append(f'<path d="M{x} 112V232" stroke="{p["line"]}" stroke-dasharray="3 5"/>')
+    for x, top, bottom in ((120, "逐渐发出", "开始阶段"), (355, "完成一条，再补发一条", "补发阶段"), (630, "集合耗尽", "收尾阶段")):
+        b.append(text(x, 110, top, fs(W, .88), p["fg"], anchor="middle"))
+        b.append(text(x, 257, bottom, fs(W, .88), p["sub"], anchor="middle"))
+    b.append(text(723, 257, "时间", fs(W, .8), p["sub"], anchor="end"))
+    b.append(text(24, 288, "正式计时覆盖整个窗口；中间的平台仅表示持续补发，不证明稳态性能。", fs(W, .88), p["sub"]))
+    return svg(W, H, "".join(b), label="有限闭环请求集合的开始、补发与收尾阶段示意，正式计时包括整个窗口，曲线不是测量轨迹")
+
+
+def fig_operating_gate(p):
+    W, H = 760, 355
+    b = _concept_title(p, W, "先逐轮过门槛，再比较平均吞吐", "选择范围：day 04 已测的四个客户端并发配置")
+    b.append(text(24, 91, "候选并发", fs(W), p["fg"], weight="600"))
+    for i, value in enumerate((1, 4, 16, 64)):
+        y = 107 + i * 47
+        b.append(box(24, y, 105, 33, p["box"], p["line"], rx=5))
+        b.append(text(76, y + 23, f"C = {value}", fs(W), p["fg"], anchor="middle"))
+    b.append(_concept_arrow(p, 143, 194, 177, 194))
+    b.append(box(193, 81, 306, 223, p["dim"], p["line"]))
+    b.append(text(213, 111, "同一配置，两轮均须通过", fs(W), p["fg"], weight="600"))
+    for i, label in enumerate(("失败请求数 = 0", "P95 TTFT ≤ 1000 ms", "P95 TPOT ≤ 80 ms", "最高采样温度 &lt; 85 °C")):
+        b.append(text(213, 151 + i * 34, label, fs(W), p["fg"]))
+    b.append(_concept_arrow(p, 511, 151, 545, 151))
+    b.append(box(560, 81, 176, 133, p["box"], GREEN))
+    b.append(text(648, 110, "通过：C1、C4", fs(W), p["fg"], anchor="middle"))
+    b.append(text(648, 139, "比较平均输出吞吐", fs(W, .88), p["sub"], anchor="middle"))
+    b.append(text(648, 184, "选择 C4", fs(W, 1.18), GREEN, anchor="middle", weight="700"))
+    b.append(text(560, 251, "C16、C64 未通过", fs(W, .88), p["sub"]))
+    b.append(text(560, 279, "保留原始记录", fs(W, .88), p["sub"]))
+    b.append(text(24, 336, "温度使用各配置整段遥测上限；候选选出后，再做两轮较长验证。", fs(W, .88), p["sub"]))
+    return svg(W, H, "".join(b), label="逐轮检查失败数延迟和温度门槛，C1 C4 通过后按平均吞吐选择 C4，C16 C64 未通过")
+
+
 def check_bounds(name: str, svg_text: str) -> list[str]:
     """粗估每段文字的宽度，报出超出画布的。
 
@@ -1202,7 +1380,14 @@ def main():
                      "fig-engine-step": fig_engine_step,
                      "fig-request-states": fig_request_states,
                      "fig-queue-measured": fig_queue_measured,
-                     "fig-preempt": fig_preempt}.items():
+                     "fig-preempt": fig_preempt,
+                     "fig-hybrid-cache": fig_hybrid_cache,
+                     "fig-cache-pool": fig_cache_pool,
+                     "fig-batch-timeline": fig_batch_timeline,
+                     "fig-mixed-step": fig_mixed_step,
+                     "fig-benchmark-controls": fig_benchmark_controls,
+                     "fig-request-window": fig_request_window,
+                     "fig-operating-gate": fig_operating_gate}.items():
         for suffix, pal in (("light", LIGHT), ("dark", DARK)):
             out = fn(pal)
             (OUT / f"{name}-{suffix}.svg").write_text(out)
