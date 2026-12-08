@@ -6,7 +6,7 @@
 
 `serving` · `CUDA` · `training` · `VLM` · `VLA` · `WAM` · `agent`
 
-[![Stars](https://img.shields.io/github/stars/enkerewpo/tokens-to-torque?style=flat&color=76B900)](https://github.com/enkerewpo/tokens-to-torque/stargazers) [![Discussions](https://img.shields.io/github/discussions/enkerewpo/tokens-to-torque?style=flat&color=76B900)](https://github.com/enkerewpo/tokens-to-torque/discussions) [![Site](https://img.shields.io/badge/site-enkerewpo.github.io-informational.svg)](https://enkerewpo.github.io/tokens-to-torque/) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Progress](https://img.shields.io/badge/progress-3%2F73_days-76B900.svg) ![Hardware](https://img.shields.io/badge/hardware-Jetson%20%2F%20any%20CUDA%20GPU-76B900.svg)
+[![Stars](https://img.shields.io/github/stars/enkerewpo/tokens-to-torque?style=flat&color=76B900)](https://github.com/enkerewpo/tokens-to-torque/stargazers) [![Discussions](https://img.shields.io/github/discussions/enkerewpo/tokens-to-torque?style=flat&color=76B900)](https://github.com/enkerewpo/tokens-to-torque/discussions) [![Site](https://img.shields.io/badge/site-enkerewpo.github.io-informational.svg)](https://enkerewpo.github.io/tokens-to-torque/) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) ![Progress](https://img.shields.io/badge/progress-6%2F72_days-76B900.svg) ![Hardware](https://img.shields.io/badge/hardware-Jetson%20Thor%20%2F%20DGX%20Spark-76B900.svg)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site_src/assets/hero-dark.svg">
@@ -15,7 +15,7 @@
 
 </div>
 
-这是一份动手课表，两条线并行。**模型线**自底向上把模型这一层拆开：推理服务、CUDA、训练、视觉语言模型、VLA、世界模型。**Agent 线**自顶向下看这些模型怎么被组织成能干活的系统：命令行 agent、桌面 agent，最后落到具身 agent。每天两小时，读一节，跑一个实验，记下一个数字。全部实验在一块 Jetson AGX Thor 上跑过，大部分内容换任何一块 CUDA GPU 都成立。
+这是一份动手课表，两条线并行。**模型线**自底向上把模型这一层拆开：推理服务、CUDA、训练、视觉语言模型、VLA、世界模型。**Agent 线**自顶向下看这些模型怎么被组织成能干活的系统：命令行 agent、桌面 agent，最后落到具身 agent。每天两小时，读一节，跑一个实验，记下一个数字。已完成教程使用 Jetson AGX Thor 或 DGX Spark 验证，具体设备和软件版本写在各节结果中。其余课表列出后续计划。
 
 具身 agent 那一段的实验对象是 [Robonix](https://github.com/syswonder/robonix)，一个面向具身智能的操作系统：把机器人硬件抽象成可发现的能力，把模型和技能当作程序来装载、运行和管理。
 
@@ -42,13 +42,17 @@
 - 一个能看屏幕操作界面的桌面 agent，视觉定位来自自己训的模型（Agent 线 A2）
 - 把训好的 VLA 策略包成 Robonix 的一个技能，由 agent 调度执行（Agent 线 A3）
 
-每一天都以一个数字收尾。已经跑出来的两组：
+每一天都以一个数字收尾。已完成的实验如下：
 
 | Day | 问题 | 实测 |
 |---|---|---|
 | [00](days/day00_lora-quickstart/) | LoRA 给一个 9B 模型加了多少参数 | 43 M 个参数，adapter 166 MB，占全模型 0.48% |
-| [01](days/day01_vllm-first-serve/) | vLLM 比 `transformers.generate` 快多少 | 首 token 快 3.3×，吞吐快 1.6×，单请求 |
-| [02](days/day02_vllm-request-path/) | 一条请求在引擎里的时间花在哪 | 排队 0 ms，prefill 23 ms，decode 677 ms |
+| [01](days/day01_vllm-first-serve/) | vLLM 比 `transformers.generate` 快多少 | [Thor] 首 token 快 3.3×，吞吐快 1.6×，单请求 |
+| [02](days/day02_vllm-request-path/) | 一条请求在引擎里的时间花在哪 | [Thor] 排队 9 μs，prefill 28.2 ms，decode 685.3 ms |
+| [03](days/day03_kv-cache/) | 混合模型的缓存池如何计算 | [Spark] 六次探针的推导字节数均与张量存储一致 |
+| [04](days/day04_continuous-batching/) | 并发如何影响吞吐和延迟 | [Spark] 并发 1 到 64，平均输出吞吐从 12.8 到 411.2 token/s |
+| [05](days/day05_reproducible-benchmark/) | 固定配置重复测量有多大波动 | [Spark] 三轮输出吞吐 CV 为 0.223% |
+| [06](days/day06_operating-point/) | 延迟门槛下选择哪个并发 | [Spark] 并发 4，约 52.2 token/s，验证期间最高采样温度 74 °C |
 
 ## 适合谁
 
@@ -67,7 +71,7 @@
 | 任意 CUDA 独显（12 GB 以上） | Phase 1 到 3 完整，Phase 4 到 6 看显存 |
 | 只有 CPU / Mac | 概念和源码阅读部分，实验换成读别人的数字 |
 
-选 Jetson 是因为课表最后要落到机器人上，边缘部署的约束（功耗墙、统一内存、无独显）正是要研究的对象。Jetson 特有的内容标 `[Jetson]`，只在 Thor 上验证过的数字标 `[Thor]`。
+选 Jetson 是因为课表最后要落到机器人上，边缘部署的约束（功耗墙、统一内存、无独显）正是要研究的对象。Jetson 特有的内容标 `[Jetson]`，Thor 实测标 `[Thor]`。day 03 到 06 使用 DGX Spark，实测标 `[Spark]`。跨设备结果不直接计算加速比。
 
 > [!WARNING]
 > Jetson 到达热保护点时是硬件复位或关机，不是降频。所有 GPU 任务都走 [`common/`](common/) 的预检、遥测、看门狗和优雅停止四个脚本。看门狗阈值从内核读取本机的 trip point 再留余量，不写死数字。详见 [SETUP.md](SETUP.md#jetson-安全)。
@@ -79,13 +83,13 @@
 | Phase | 主题 | Days | 进度 |
 |---|---|---|---|
 | 0 | Quickstart：微调入门 | 00 | 1 / 1 |
-| 1 | Serving：把模型跑起来并测准 | 01 到 12 | 2 / 12 |
+| 1 | Serving：把模型跑起来并测准 | 01 到 12 | 6 / 12 |
 | 2 | CUDA：从 kernel 到 profile | 13 到 24 | 0 / 12 |
 | 3 | Training：从零训到微调 | 25 到 36 | 0 / 12 |
 | 4 | VLM：接上视觉 | 37 到 48 | 0 / 12 |
 | 5 | VLA：生成动作 | 49 到 60 | 0 / 12 |
 | 6 | WAM：世界动作模型 | 61 到 72 | 0 / 12 |
-| | | 合计 | 3 / 73 |
+| | | 合计（day 01 到 72） | 6 / 72 |
 
 **Agent 线**
 
@@ -116,10 +120,10 @@
 |---|---|---|
 | [01](days/day01_vllm-first-serve/) | 把模型变成一个服务 | `serve.sh` + 第一组延迟数字 + 浏览器客户端 |
 | [02](days/day02_vllm-request-path/) | 一个请求在 vLLM 里经历了什么 | 请求路径图 + 分段耗时 |
-| 03 | KV cache 占多少显存 | 手算 vs 实测，误差 < 15% |
-| 04 | 连续批处理为什么快 | throughput–latency 帕累托曲线 |
-| 05 | 可复现的 benchmark | `bench.sh`，三遍方差 < 5% |
-| 06 | Thor 上的可用工作点 | 并发、延迟、温度三维结论 |
+| [03](days/day03_kv-cache/) | KV cache 占多少显存 | 混合缓存布局推导与六次探针 |
+| [04](days/day04_continuous-batching/) | 连续批处理与并发 | 吞吐与延迟曲线，保留重复测量范围 |
+| [05](days/day05_reproducible-benchmark/) | 可复现的 benchmark | `bench.sh`，三轮吞吐 CV < 5% |
+| [06](days/day06_operating-point/) | DGX Spark 上的可用工作点 | 延迟门槛、两轮验证和温度曲线 |
 | 07 | 量化格式全景 | 格式 × 是否真加速 × 精度代价 |
 | 08 | 在 Thor 上量化一个模型 | 量化前后三项对比 |
 | 09 | 投机解码 | accept rate 到实际加速比的曲线 |
@@ -281,4 +285,4 @@ tokens-to-torque/
 
 ## License
 
-[MIT](LICENSE) · wheatfox
+[MIT](LICENSE)

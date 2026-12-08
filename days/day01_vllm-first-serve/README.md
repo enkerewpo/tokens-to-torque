@@ -92,7 +92,7 @@ Thor 采用**统一内存**（unified memory）：CPU 和 GPU 共用同一块 12
 >
 > 其余容器、页缓存和 ssh 会话都在同一块内存里。取值过大时，系统内存耗尽，这些进程会被终止。
 
-vLLM 取得这块内存后，先放权重，其余全部分配给 KV cache。启动日志因此会打印一行 KV cache 可容纳的 token 数。这个数决定了服务能同时处理的请求长度和数量，day 03 用公式计算它。
+vLLM 从这项预算中扣除权重、激活值和 CUDA graph 等开销，再分配 KV cache。启动日志会打印缓存可容纳的 token 数。这个数约束请求长度和并发数量，day 03 核对它的计算。
 
 ### 2.5 vLLM 的四项加速来源
 
@@ -243,10 +243,10 @@ sudo docker logs -f t2t-vllm          # 跟踪启动日志。Ctrl-C 只停止跟
 | `--ipc=host` | vLLM 内部是多进程的，进程间通过共享内存通信。容器默认只有 64 MB 共享内存，不加此参数进程会异常退出，且日志无明确错误 |
 | `--network host` | 容器直接使用宿主机网络，容器内的 8000 端口即宿主机的 8000 端口，无需端口映射 |
 | `-v ~/.cache/huggingface:/root/.cache/huggingface` | 挂载已下载的权重，无需重新下载 |
-| `-e HF_HUB_OFFLINE=1` | 禁止联网拉取模型。无网络时立即报错，而不是反复重试 |
+| `-e HF_HUB_OFFLINE=1` | 禁止联网拉取模型。缓存缺少所需文件时立即报错 |
 | `--entrypoint vllm` | 该镜像的默认入口是 NVIDIA 的初始化脚本，需显式改为 `vllm` 命令 |
 | `serve <模型>` | vLLM 的子命令，启动 OpenAI 兼容服务 |
-| `--max-model-len 8192` | 单个请求的最大 token 数（提示 + 生成）。KV cache 预留量随它线性增长 |
+| `--max-model-len 8192` | 单个请求的最大 token 数（提示 + 生成）。它也会影响启动时的内存探测，不能据此直接计算缓存总容量 |
 | `--gpu-memory-utilization 0.30` | 见 §2.4 |
 
 ### 3.2 等待就绪
@@ -485,8 +485,7 @@ vLLM 报告的 KV cache 容量：base 895 946 token，挂载 adapter 后 879 130
 4. **`TextIteratorStreamer` 返回的是文本块，不是 token。** 写 `baseline_hf.py` 时按块数计算 TPOT，得到 127 ms/token。改为从返回序列的长度统计真实 token 数之后是 101 ms/token，相差 25%。SSE 一侧有同样的问题（§3.5）。凡是用流式回调次数估计 token 速度的地方，都要先确认一次回调是否等于一个 token。
 5. **serving 必须另起一个容器。** `t2t` 是 pytorch 镜像，vLLM 在 Jetson 上要用 NGC 的 vllm 镜像，一个容器只能有一个镜像。约定和理由见 [SETUP](../../SETUP.md#为什么-serving-要另起一个容器)。
 6. **离线用法退出时打印一段 `UnicodeDecodeError` 的 traceback。** 结果此时已经输出完毕。这是 torch 在解释器退出阶段清理算子表时的报错，与用户代码无关。答案在 traceback 上方两屏处。
-7. **浏览器走系统代理时，页面打不开，只显示 502。** Clash 这类代理客户端会接管浏览器的请求，而代理连不到内网或 Tailscale 上的地址，于是返回 502。此时 `curl` 能通，因为 curl 默认不走系统代理。解决方法是把对应网段加入代理的绕过列表。家用内网一般是 `192.168.x.x`，Tailscale 分配的地址在 `100.64.x.x` 到 `100.127.x.x` 之间（CGNAT 网段），很多代理客户端的默认绕过规则不包含它。
-8. **`--gpu-memory-utilization` 在统一内存上划分的是整块内存**（§2.4）。这台机器上还运行着其他容器，比例过大会耗尽系统内存。
+7. **`--gpu-memory-utilization` 在统一内存上划分的是整块内存**（§2.4）。这台机器上还运行着其他容器，比例过大会耗尽系统内存。
 
 ## 6. 延伸
 

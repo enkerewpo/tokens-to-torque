@@ -13,7 +13,7 @@ Day 编号和目录一一对应：模型线是 `days/dayNN_topic-name/`，Agent 
 
 ## 你需要什么硬件
 
-**课表不绑定某一块板子。** 下面的任务描述里凡是写“你的板子”的地方，换成你手上任何一块 CUDA 设备都成立；只在少数几处（统一内存、`nvpmodel` 功耗墙、NVFP4 部署）才真的需要 Jetson，那些会标 `[Jetson]`。教程里的实测数字来自 Jetson AGX Thor，标 `[Thor]`——你自己的数会不一样，这正是要你亲手测的原因。
+**课表不绑定某一块板子。** 下面的任务按可用设备选择实现，驱动、架构和显存需求仍需逐项检查。Jetson 特有的内容标 `[Jetson]`。day 01 到 02 的实测来自 Jetson AGX Thor，标 `[Thor]`；day 03 到 06 来自 DGX Spark，标 `[Spark]`。具体条件见各节结果，不混用两种设备的数字计算加速比。
 
 | 你有的 | 建议怎么走 |
 |---|---|
@@ -58,12 +58,12 @@ Day 编号和目录一一对应：模型线是 `days/dayNN_topic-name/`，Agent 
 
 | Day | 目标 | 动手 | 产出 |
 |---|---|---|---|
-| **01** | 有一个能用的 vLLM | `[Jetson]` 装 JetPack 对应的 NGC vLLM wheel 或容器；独显直接 `pip install vllm`；起一个 4B 级模型的 OpenAI 兼容 server；`curl` 通一次 | 启动命令写进 `code/serve.sh`；第一条 latency 数字 |
+| **01** | 有一个能用的 vLLM | 安装支持本机架构的 vLLM wheel 或容器；起 Qwen3.5-9B 的 OpenAI 兼容 server；`curl` 通一次。具体软件版本与前置条件见 day 01 | 启动命令写进 `code/serve.sh`；第一条 latency 数字 |
 | **02** | 一个请求在 vLLM 里经历了什么 | 读 engine 主循环 + scheduler，跟一个请求从 add_request 到 output | 一张手画的请求路径图 + 3 个关键类名 |
-| **03** | KV cache 到底占多少显存 | 手算 KV cache 公式（layers × heads × head_dim × 2 × dtype × seq × batch）；改 `--max-model-len` / `--gpu-memory-utilization` 三组，验证 | 预测 vs 实测对照表，误差 < 15% |
-| **04** | 连续批处理为什么快 | 并发 1/4/16/64 各跑一轮，拆出 TTFT 和 TPOT | throughput-latency 帕累托曲线一张 |
-| **05** | 会做可复现的 benchmark | 用 `vllm bench serve`，固定 seed / 输入长度分布 / warmup；同一配置跑三遍看方差 | `code/bench.sh` + `results.csv`，三遍方差 < 5% |
-| **06** | 整合 | 回答一个问题：**你这块卡上，这个模型的“可用工作点”在哪（并发多少、延迟多少、温度多少）** | 一页结论，含温度曲线 |
+| **03** | KV cache 到底占多少显存 | 先推导全注意力 KV 公式，再按 Qwen3.5 的混合注意力与状态布局计算缓存池；三组长度与内存预算，各测两遍 | 推导 vs 张量存储对照表；区分载荷、预分配池与容量 |
+| **04** | 连续批处理与并发 | 并发 1/4/16/64 各测两轮，拆出 TTFT 和 TPOT；保留异常轮次 | 吞吐与延迟曲线，均值点与重复测量范围 |
+| **05** | 会做可复现的 benchmark | 用 `vllm bench serve`，固定版本、seed、输入输出长度和预热；同一配置跑三遍，计算样本方差和变异系数 | `code/bench.sh` + `results.csv`；输出吞吐 CV < 5%，延迟波动单独报告 |
+| **06** | 整合 | 预先写出延迟与失败门槛；从 day 04 选择候选；用两轮较长请求集合验证并发、延迟与温度 | 一页条件明确的工作点结论，含温度曲线；不外推线上到达负载 |
 
 # Week 2 · 服务化进阶：量化、投机解码、多模型共存  `day 07–12`
 
