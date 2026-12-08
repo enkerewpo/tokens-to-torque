@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 28" width="224" height="28" role="img" aria-label="tokens to torque">
   <style>
-    .w { font-family: "JetBrains Mono","SF Mono",Menlo,Consolas,monospace; font-size:18px; letter-spacing:-.3px; }
+    .w { font-family: "DM Sans","Noto Sans SC",system-ui,sans-serif; font-size:19px; letter-spacing:-.3px; }
   </style>
-  <text x="0" y="20" class="w" font-weight="500" fill="#8A9199">tokens</text>
-  <g stroke="#76B900" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <path d="M78 14h22"/>
-    <path d="M94 8.5 99.5 14 94 19.5"/>
+  <text x="0" y="20" class="w" font-weight="400" fill="#555555">tokens</text>
+  <g stroke="#816565" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M70 14h22"/>
+    <path d="M86 8.5 91.5 14 86 19.5"/>
   </g>
-  <text x="112" y="20" class="w" font-weight="700" fill="#1A1A1A">torque</text>
+  <text x="102" y="20" class="w" font-weight="600" fill="#202122">torque</text>
 </svg>

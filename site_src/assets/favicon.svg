@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="tokens to torque">
-  <!-- 16px 下只能承载一个形状：就用字标里那个绿箭头。绿底在标签栏里最跳。 -->
-  <rect width="64" height="64" rx="14" fill="#76B900"/>
-  <g stroke="#12200A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+  <!-- 16px 下只能承载一个形状：字标里的箭头，底色用站点的强调色。 -->
+  <rect width="64" height="64" rx="14" fill="#816565"/>
+  <g stroke="#FDFDF5" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none">
     <path d="M16 32h28"/>
     <path d="M34 22l10 10-10 10"/>
   </g>
