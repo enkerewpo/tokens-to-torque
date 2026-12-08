@@ -69,7 +69,7 @@ __APPENDIX__
         light: light
         dark: dark_dimmed
   page-footer:
-    left: "tokens → torque"
+    left: "tokens → torque · [wheatfox](https://www.oscommunity.cn)"
     right: "[MIT 许可证](https://github.com/enkerewpo/tokens-to-torque/blob/main/LICENSE) · [Quarto](https://quarto.org)"
 
 format:
@@ -81,9 +81,9 @@ format:
       light: [cosmo, assets/custom.scss]
       dark: [cosmo, assets/custom-dark.scss]
     grid:
-      sidebar-width: 350px
-      body-width: 730px
-      margin-width: 170px
+      sidebar-width: 270px
+      body-width: 880px
+      margin-width: 210px
       gutter-width: 2.5rem
     # 主题三态（跟随系统 / 浅色 / 深色）。Quarto 自己默认写死浅色，见 assets/theme-head.html
     include-in-header:

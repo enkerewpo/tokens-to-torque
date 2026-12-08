@@ -1,16 +1,18 @@
 <style>
-.figzoom { width: min(96vw, 1600px); max-width: none; max-height: 94vh; padding: 1.5rem; border: 1px solid var(--reading-rule); border-radius: 3px; background: var(--bs-body-bg); color: var(--bs-body-color); }
+.figzoom { position: fixed; width: min(96vw, 1600px); max-width: none; max-height: 94vh; padding: 3rem 2rem 2rem; border: 1px solid var(--reading-rule); border-radius: 3px; background: var(--bs-body-bg); color: var(--bs-body-color); }
 .figzoom::backdrop { background: rgb(0 0 0 / .7); }
 .figzoom > svg { display: block; width: 100%; height: auto; max-height: 82vh; margin: 0; }
-.figzoom-close { display: block; margin: 0 0 1rem auto; padding: .4rem .7rem; border: 1px solid var(--reading-rule); border-radius: 2px; background: transparent; color: inherit; font: inherit; font-size: 14px; }
+.figzoom-close { position: absolute; top: .6rem; right: .6rem; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--reading-muted); cursor: pointer; }
+.figzoom-close:hover { color: var(--bs-body-color); background: var(--reading-surface); }
+.figzoom-close svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; fill: none; }
 svg.fig[role=button] { cursor: zoom-in; }
 @media (max-width: 575.98px) {
   .figzoom { overflow: auto; }
   .figzoom > svg { width: 760px; max-width: none; max-height: none; }
-  .figzoom-close { position: sticky; right: 0; }
+  .figzoom-close { position: sticky; float: right; top: 0; }
 }
 </style>
-<dialog class="figzoom" id="figzoom" aria-label="插图预览"><button class="figzoom-close" type="button">关闭</button></dialog>
+<dialog class="figzoom" id="figzoom" aria-label="插图预览"><button class="figzoom-close" type="button" aria-label="关闭" title="关闭（Esc）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></dialog>
 <script>
 (function () {
   var box = document.getElementById("figzoom");
@@ -31,6 +33,10 @@ svg.fig[role=button] { cursor: zoom-in; }
     });
     box.appendChild(copy);
     box.showModal();
+    try {
+      var b = copy.getBBox(), pad = 12;
+      if (b.width > 0 && b.height > 0) copy.setAttribute("viewBox", [b.x - pad, b.y - pad, b.width + 2 * pad, b.height + 2 * pad].join(" "));
+    } catch (e) {}
   }
   document.querySelectorAll("svg.fig").forEach(function (svg) {
     svg.setAttribute("tabindex", "0");

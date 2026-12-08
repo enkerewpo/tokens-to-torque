@@ -54,3 +54,13 @@
   window.addEventListener("resize", scrollRegions);
 })();
 </script>
+<script>
+// Tables keep real table layout (full width); a wrapper scrolls the wide ones.
+document.querySelectorAll("main table").forEach(function (table) {
+  if (table.closest(".table-responsive, .table-scroll, .attn")) return;
+  var wrap = document.createElement("div");
+  wrap.className = "table-scroll";
+  table.parentNode.insertBefore(wrap, table);
+  wrap.appendChild(table);
+});
+</script>

@@ -274,6 +274,10 @@ tokens-to-torque/
         └── private/             # 个人数据，gitignore，永不上传
 ```
 
+## 作者
+
+[wheatfox](https://www.oscommunity.cn)
+
 ## 致谢
 
 结构和写法参考了这几个仓库：

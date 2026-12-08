@@ -64,7 +64,7 @@ a:hover { color: var(--bs-body-color); }
 .quarto-title-breadcrumbs { display: none !important; }
 #title-block-header { margin-top: 0; margin-bottom: 2.5rem; }
 h1, h2, h3, h4, h5, h6 { color: var(--bs-body-color); font-family: inherit; font-weight: 500; letter-spacing: 0; text-wrap: balance; }
-h1.title { font-size: clamp(1.6rem, 2.5vw, 2rem); line-height: 1.32; margin: 0; }
+h1.title { font-size: clamp(1.6rem, 2.5vw, 2rem); line-height: 1.32; margin: 0; text-wrap: pretty; word-break: keep-all; }
 h2 { font-size: 1.5rem; line-height: 1.45; margin-top: 3.5rem; margin-bottom: 1.25rem; border: 0; padding-bottom: 0; }
 h3 { font-size: 1.17rem; line-height: 1.5; margin-top: 2.5rem; margin-bottom: 1rem; }
 h4, h5, h6 { font-size: 1rem; line-height: 1.6; margin-top: 1.8rem; }
@@ -108,14 +108,16 @@ pre code > span { font-weight: 400; }
 .srccard-file { color: var(--bs-body-color); }
 .srccard-open { margin-left: auto; }
 .srccard div.sourceCode { border: 0; margin: 0; border-radius: 0; }
-.table-responsive { overflow-x: auto; margin-block: 1.8rem; }
-main table { display: block; width: 100%; max-width: 100%; overflow-x: auto; font-size: 14px; line-height: 1.75; font-variant-numeric: tabular-nums; margin-block: 1.8rem; border-color: var(--reading-rule); }
+.table-responsive, .table-scroll { overflow-x: auto; margin-block: 1.8rem; }
+.table-scroll > table { margin-block: 0; }
+main table { display: table; width: 100%; font-size: 14px; line-height: 1.75; font-variant-numeric: tabular-nums; margin-block: 1.8rem; border-color: var(--reading-rule); }
 main table caption { font-size: 13px; color: var(--reading-muted); }
 main table thead { border-block: 1px solid var(--reading-rule); }
 main table th { font-weight: 500; color: var(--bs-body-color); }
 main table th, main table td { padding: .8rem .7rem; box-shadow: none !important; border-bottom: 1px solid var(--reading-rule); vertical-align: top; min-width: 5em; }
 main table:not(.attn-grid) th, main table:not(.attn-grid) td { background: transparent !important; }
 main table tr { border-color: var(--reading-rule); }
+main table td code:not(.sourceCode), main table th code:not(.sourceCode) { background: none; padding: 0; color: inherit; font-size: .9em; }
 .roadmap-page table { font-size: 14px; }
 .roadmap-page table th, .roadmap-page table td { min-width: 8em; }
 .roadmap-page table th:first-child, .roadmap-page table td:first-child { min-width: 3.5em; }
