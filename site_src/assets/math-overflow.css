@@ -1,0 +1,24 @@
+/* Keep oversized equations reachable from their first glyph to their last. */
+.math-scroll-shell { min-width: 0; max-width: 100%; }
+.math-scroll-shell > .katex-display,
+.math-scroll-shell > mjx-container[display="true"] {
+  display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: thin; margin-bottom: .25rem; padding: 1.1rem .15rem;
+}
+.math-scroll-shell > .katex-display > .katex {
+  display: block; width: max-content; min-width: 100%; white-space: nowrap;
+  text-align: center;
+}
+.math-scroll-controls {
+  display: flex; align-items: center; justify-content: flex-end; gap: .65rem;
+  color: var(--reading-muted, inherit); font-family: inherit; font-size: 12px; line-height: 1.5;
+  border-top: 1px solid currentColor; padding-top: .35rem; margin-bottom: 1rem;
+}
+.math-scroll-controls[hidden] { display: none; }
+.math-scroll-controls button {
+  color: inherit; background: transparent; border: 1px solid currentColor;
+  border-radius: 0; width: 34px; height: 32px; font: 18px/1 sans-serif;
+}
+.math-scroll-controls button:disabled { opacity: .3; }
+.math-scroll-controls button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.table-keep { white-space: nowrap; }

@@ -1,0 +1,43 @@
+/* Site-only SVG presentation. Course source diagrams retain their original
+   content and geometry; scripts/figure_theme.py annotates the inline copies.
+   Named green/blue/orange tokens are scoped to six approved diagrams. */
+:root {
+  --figure-paper: #fdfdf5;
+  --figure-ink: #202122;
+  --figure-secondary: #555555;
+  --figure-rule: #cccccc;
+  --figure-accent: #816565;
+  --figure-slate: #62747b;
+  --figure-ochre: #8a775b;
+  --figure-green: #56785a;
+  --figure-blue: #507897;
+  --figure-orange: #9e693a;
+  --figure-surface: color-mix(in srgb, var(--figure-paper) 96%, var(--figure-ink));
+  --figure-track: color-mix(in srgb, var(--figure-paper) 90%, var(--figure-ink));
+}
+body.quarto-dark {
+  --figure-paper: #1a1a1a;
+  --figure-ink: #e0e0e0;
+  --figure-secondary: #aaaaaa;
+  --figure-rule: #444444;
+  --figure-accent: #c9a9a9;
+  --figure-slate: #a4b4bd;
+  --figure-ochre: #c2b18e;
+  --figure-green: #9dbb98;
+  --figure-blue: #98b9d1;
+  --figure-orange: #d7a16b;
+  --figure-surface: color-mix(in srgb, var(--figure-paper) 96%, var(--figure-ink));
+  --figure-track: color-mix(in srgb, var(--figure-paper) 90%, var(--figure-ink));
+}
+svg.t2t-themed { color: var(--figure-ink); }
+svg.t2t-themed text,
+svg.t2t-themed tspan {
+  font-family: "DM Sans", "Noto Sans SC", "Noto Sans CJK SC", sans-serif !important;
+  font-optical-sizing: auto;
+  letter-spacing: normal;
+}
+svg.t2t-themed text.t2t-figure-code,
+svg.t2t-themed tspan.t2t-figure-code {
+  font-family: var(--reading-mono, "Geist Mono"), "Noto Sans SC", "Noto Sans CJK SC", monospace !important;
+  font-variant-ligatures: none;
+}

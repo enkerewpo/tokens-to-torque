@@ -14,7 +14,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "common"))
-from plotstyle import apply, NV
+from plotstyle import apply, NV, savefig
 
 import pathlib as _pl, sys as _sys
 _sys.path.insert(0, str(_pl.Path(__file__).resolve().parents[3] / "common"))
@@ -36,14 +36,14 @@ def main():
     acc = [r.get("mean_token_accuracy") for r in rows]
     lr = [r.get("learning_rate") for r in rows]
 
-    apply()
+    fonts = apply()
     fig, axes = plt.subplots(1, 3, figsize=(13, 3.8))
 
     ax = axes[0]
     ax.plot(ep, loss, marker="o", color=NV["green"])
     ax.set_xlabel("epoch"); ax.set_ylabel("train loss"); ax.set_title("Loss")
     ax.annotate(f"{loss[0]:.2f}", (ep[0], loss[0]), textcoords="offset points", xytext=(6, 6), fontsize=9, color=NV["gray"])
-    ax.annotate(f"{min(loss):.2f}", (ep[loss.index(min(loss))], min(loss)), textcoords="offset points", xytext=(6, -12), fontsize=9, color=NV["gray"])
+    ax.annotate(f"{min(loss):.2f}", (ep[loss.index(min(loss))], min(loss)), textcoords="offset points", xytext=(6, 8), fontsize=9, color=NV["gray"])
 
     ax = axes[1]
     if all(v is not None for v in acc):
@@ -59,12 +59,14 @@ def main():
 
     fig.suptitle(a.title, x=0.01, ha="left", fontsize=12, fontweight="bold", color=NV["dark"])
     fig.tight_layout()
-    pathlib.Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(a.out)
+    outputs = savefig(fig, a.out)
     step("Training curves plotted")
     kv("logged points", len(rows))
     kv("train loss", f"{loss[0]:.3f} → {loss[-1]:.3f}", f"(min {min(loss):.3f})")
-    info(f"written to {a.out}")
+    for family, path in fonts.items():
+        info(f"font {family}: {path}")
+    for output in outputs:
+        info(f"written to {output}")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,22 @@
+:root { color-scheme: light; --paper:#fdfdf5; --ink:#202122; --muted:#555555; --rule:#cccccc; --link:#816565; }
+:root[data-theme="dark"] { color-scheme:dark; --paper:#1a1a1a; --ink:#e0e0e0; --muted:#aaaaaa; --rule:#444444; --link:#c9a9a9; }
+* { box-sizing:border-box; }
+body { margin:0; padding:32px 28px; background:var(--paper); color:var(--ink); font-family:"DM Sans","Noto Sans SC","Noto Sans CJK SC",sans-serif; font-size:17px; line-height:1.8; font-synthesis:none; }
+header,main,footer { max-width:720px; margin-inline:auto; min-width:0; }
+h1 { margin:8px 0 14px; font-size:clamp(25px,4vw,32px); line-height:1.25; font-weight:500; letter-spacing:-.025em; }
+h2 { margin:0 0 6px; font-size:15px; font-weight:500; }
+p { margin:8px 0; }
+a { color:var(--link); text-decoration-color:currentColor; text-underline-offset:3px; }
+.eyebrow { font-size:11px; color:var(--muted); letter-spacing:.12em; }
+#math-status { color:var(--muted); font-size:13px; min-height:24px; }
+.specimen { padding:28px 0 32px; border-top:1px solid var(--rule); }
+.source { font-size:11px; line-height:1.6; color:var(--muted); overflow-wrap:anywhere; margin-bottom:18px; }
+.formula-line { min-width:0; line-height:2; }
+.math-sample.display { display:block; overflow-x:auto; overflow-y:hidden; padding:8px 0 12px; text-align:center; }
+.math-sample.inline { max-width:100%; }
+.katex { font-size:1.05em; }
+.katex-display { margin:.3em 0; }
+.katex-display > .katex { white-space:nowrap; }
+mjx-container[display="true"] { margin:.3em 0 !important; }
+footer { border-top:1px solid var(--rule); padding-top:20px; color:var(--muted); font-size:12px; }
+@media(max-width:500px) { body { padding:24px 16px; font-size:16px; } .specimen { padding-block:24px; } }

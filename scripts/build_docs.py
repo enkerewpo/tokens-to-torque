@@ -8,7 +8,10 @@ days/dayNN_*/README.md。site_src/ 下的 .md 全是生成物（已 gitignore）
 源码用 GitHub alert 语法（`> [!NOTE]`），这样直接在 GitHub 上看仓库也正常；
 这里把它转成 Quarto 的 callout。
 """
-import pathlib, re, shutil, sys
+import html, pathlib, re, shutil, sys
+from font_preview import build_fonts
+from math_preview import build_math
+from figure_theme import transform_svg
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "site_src"
@@ -19,6 +22,32 @@ TOP = {"README.md": "index.md", "ROADMAP.md": "roadmap.md", "SETUP.md": "setup.m
 
 ALERT = {"NOTE": "note", "TIP": "tip", "IMPORTANT": "important",
          "WARNING": "warning", "CAUTION": "caution"}
+
+
+def inline_figure(svg: str, classes: str, alt: str = "", source_name: str = "") -> str:
+    """Theme an inline copy; keep source geometry and text intact."""
+    svg = transform_svg(svg, source_name)
+    root = re.match(r"<svg\b[^>]*>", svg).group(0)
+    decorated = re.sub(r'\s(?:width|height)="[^"]*"', "", root)
+    decorated = re.sub(r'class="([^"]*)"', lambda m: f'class="{m.group(1)} {classes}"', decorated, count=1)
+    if alt and "aria-label=" not in decorated:
+        decorated = decorated[:-1] + f' role="img" aria-label="{html.escape(alt, quote=True)}">'
+    return svg.replace(root, decorated, 1)
+
+
+def inline_result_figures(text: str, source: pathlib.Path) -> str:
+    """Use live-text SVG sidecars on the site while preserving README image URLs."""
+    def replace(match):
+        alt, rel = match.group(1), match.group(2)
+        if not rel.startswith("results/"):
+            return match.group(0)
+        candidate = source.parent / rel
+        if candidate.suffix.lower() == ".png":
+            candidate = candidate.with_suffix(".svg")
+        if candidate.suffix.lower() != ".svg" or not candidate.is_file():
+            return match.group(0)
+        return "```{=html}\n" + inline_figure(candidate.read_text(), "fig", alt) + "\n```"
+    return re.sub(r"!\[([^\]]*)\]\((results/[^\s)]+\.(?:png|svg))\)", replace, text)
 
 
 def alerts_to_callouts(text: str) -> str:
@@ -57,6 +86,7 @@ def rewrite_links(text: str, in_day: bool, in_sub: bool = None) -> str:
                   lambda m: f"]({'' if in_day else up + 'days/'}day{m.group(1)}.md{m.group(2) or ''})", text)
     text = re.sub(r"\]\((?:\.\./)*appendix/([a-z0-9-]+)\.md(#[^)]*)?\)",
                   lambda m: f"]({up}appendix/{m.group(1)}.md{m.group(2) or ''})", text)
+    text = re.sub(r"\]\((?:\.\./)*appendix/\)", f"]({up}appendix/index.md)", text)
     for src, dst in TOP.items():
         # 根目录那几篇：正文里可能写成 SETUP.md，也可能从 days/ 里写成 ../../SETUP.md
         text = re.sub(r"\]\((?:\.\./)*" + re.escape(src) + r"(#[^)]*)?\)",
@@ -87,9 +117,7 @@ def rewrite_links(text: str, in_day: bool, in_sub: bool = None) -> str:
             f = SRC / rel
             if not f.exists():
                 return m.group(0)
-            svg = f.read_text(encoding="utf-8").strip()
-            svg = re.sub(r'\s(?:width|height)="[\d.]+"', "", svg, count=2)
-            svg = svg.replace("<svg ", f'<svg class="{cls} {variant}" ', 1)
+            svg = inline_figure(f.read_text(encoding="utf-8").strip(), f"{cls} {variant}", alt, f.name)
             out.append(svg)
         # 不套 <a>：Quarto 自带的 glightbox 会抢过去，把 .svg 当图片打开，
         # 那样又回到系统字体了。放大交给 assets/figzoom.html 里的浮层。
@@ -177,8 +205,24 @@ def write(path: pathlib.Path, content: str, written: set) -> None:
         path.write_text(content)
 
 
-def frontmatter(title: str) -> str:
-    return f'---\ntitle: "{title}"\n---\n\n'
+def frontmatter(title: str, page_class: str = "") -> str:
+    # YAML quotes are syntax; visible punctuation remains the source's text.
+    title = title.replace('"', '\\"')
+    classes = f'body-classes: {page_class}\n' if page_class else ""
+    if page_class == "home-page":
+        classes += "sidebar: false\n"
+    return f'---\ntitle: "{title}"\n{classes}---\n\n'
+
+
+def lesson_navigation(days, index):
+    parts = ['\n\n```{=html}\n<nav class="lesson-pagination" aria-label="课程导航">']
+    for step, label, cls in [(-1, "上一节", "previous"), (1, "下一节", "next")]:
+        if 0 <= index + step < len(days):
+            num, title = days[index + step]
+            rel = "prev" if step < 0 else "next"
+            parts.append(f'<a class="{cls}" rel="{rel}" href="day{num}.html"><span>{label}</span>{html.escape(title)}</a>')
+    parts.append('</nav>\n```\n')
+    return "\n".join(parts)
 
 
 def source_link(src_rel: str) -> str:
@@ -200,7 +244,8 @@ def strip_h1(text: str):
 
 
 def process(path: pathlib.Path, in_day: bool, daydir: str = "", in_sub: bool = None) -> tuple[str, str]:
-    body = src_cards(alerts_to_callouts(rewrite_links(path.read_text(), in_day, in_sub)))
+    text = inline_result_figures(path.read_text(), path)
+    body = src_cards(alerts_to_callouts(rewrite_links(text, in_day, in_sub)))
     if daydir:
         body = body.replace("DAYDIR", daydir)
     title, body = strip_h1(body)
@@ -246,9 +291,13 @@ def main():
             # 「在线阅读」那行在站点上是指向本站，删掉；徽章保留
             body = "\n".join(l for l in body.split("\n")
                              if not l.startswith("**在线阅读："))
-        write(SRC / dst, frontmatter(title) + body + source_link(src), written)
+            # The hero already labels these stages. Keep README untouched.
+            body = re.sub(r"(?m)^`serving`\s*·[^\n]*`agent`\s*\n+", "", body)
+        page_class = {"index.md": "home-page", "roadmap.md": "roadmap-page"}.get(dst, "")
+        write(SRC / dst, frontmatter(title, page_class) + body + source_link(src), written)
 
     days = []
+    day_pages = []
     for d in sorted((ROOT / "days").iterdir()):
         readme = d / "README.md"
         m = re.match(r"day(\d\d)_(.+)", d.name)
@@ -256,8 +305,7 @@ def main():
             continue
         num = m.group(1)
         title, body = process(readme, in_day=True, daydir=d.name)
-        write(SRC / "days" / f"day{num}.md",
-              frontmatter(title) + body + source_link(f"days/{d.name}/README.md"), written)
+        day_pages.append((num, frontmatter(title, "lesson-page") + body + source_link(f"days/{d.name}/README.md")))
         days.append((num, title))
         res = d / "results"
         if res.is_dir():
@@ -267,6 +315,10 @@ def main():
                 if img.suffix.lower() in (".png", ".jpg", ".jpeg", ".svg", ".gif"):
                     shutil.copy2(img, dst / img.name)
 
+    for index, (num, content) in enumerate(day_pages):
+        path = SRC / "days" / f"day{num}.md"
+        write(path, content + lesson_navigation(days, index), written)
+
     apps = []
     for f in sorted((ROOT / "appendix").glob("*.md")):
         title, body = process(f, in_day=False, in_sub=True)
@@ -274,18 +326,23 @@ def main():
               frontmatter(title) + body + source_link(f"appendix/{f.name}"), written)
         apps.append((f.stem, title))
     apps.sort(key=lambda a: a[1])          # 按标题「附录 A/B/C」排序，而不是按文件名
+    write(SRC / "appendix/index.md", frontmatter("附录") + "\n".join(
+        f"- [{title}]({name}.md)" for name, title in apps) + "\n", written)
 
+    overflow = (SRC / "assets/math-overflow.js").read_text()
+    (SRC / "assets/math-overflow-generated.html").write_text("<script>\n" + overflow + "\n</script>\n")
+    mono_specimen = build_fonts(SRC)
+    math_config = build_math(SRC)
+    comparison = SRC / "math-comparison.md"
+    write(comparison, comparison.read_text() + mono_specimen, written)
+    written.update(SRC.glob("math-comparison*.md"))
     tpl = (SRC / "_quarto.yml.tpl").read_text()
     entries = "\n".join(f"          - text: \"{t}\"\n            href: days/day{n}.md"
                         for n, t in days) or "          - text: (还没开始)\n            href: index.md"
     app_entries = "\n".join(f"          - text: \"{t}\"\n            href: appendix/{n}.md" for n, t in apps)
-    # 导航栏的两个下拉菜单，缩进比侧栏浅两格
-    short = lambda s: s.split("：")[0]          # 菜单里只留冒号前那截，标题太长会撑破下拉框
-    days_menu = "\n".join(f"          - text: \"{short(t)}\"\n            href: days/day{n}.md"
-                          for n, t in days) or "          - text: (还没开始)\n            href: index.md"
-    app_menu = "\n".join(f"          - text: \"{short(t)}\"\n            href: appendix/{n}.md" for n, t in apps)
     (SRC / "_quarto.yml").write_text(tpl.replace("__DAYS__", entries).replace("__APPENDIX__", app_entries)
-                                        .replace("__DAYS_MENU__", days_menu).replace("__APPENDIX_MENU__", app_menu))
+                                        .replace("__FIRST_DAY__", f"days/day{days[0][0]}.md" if days else "index.md")
+                                        .replace("__MATH_CONFIG__", math_config))
 
     for stale in list(SRC.glob("*.md")) + list((SRC / "days").glob("*.md")) + list((SRC / "appendix").glob("*.md")):
         if stale not in written:

@@ -15,9 +15,10 @@
 <style>
 /* 深浅两套颜色都写出来：靠 var(--bs-*) 兜底的话，深色主题下没定义的变量会
    落回浅色值，格子边框在深底上直接发白。 */
-.attn { --a-line: #d7dbe0; --a-cell: #e6e9ec; --a-sub: #6b7280; --a-green: #76B900;
+.attn { --a-line: var(--figure-rule); --a-cell: var(--figure-track); --a-sub: var(--figure-secondary); --a-green: var(--figure-accent);
+  font-family: "DM Sans", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
   border: 1px solid var(--a-line); border-radius: 10px; padding: 16px 18px; margin: 1.2rem 0; }
-body.quarto-dark .attn { --a-line: #3a404a; --a-cell: #333a44; --a-sub: #9aa1a9; --a-green: #8ed000; }
+body.quarto-dark .attn { --a-line: var(--figure-rule); --a-cell: var(--figure-track); --a-sub: var(--figure-secondary); --a-green: var(--figure-accent); }
 .attn-head strong { font-size: 1.02rem; }
 .attn-sub, .attn-lbl, .attn-note { color: var(--a-sub); }
 .attn-sub { font-size: .86rem; margin-left: .5rem; }
@@ -27,7 +28,7 @@ body.quarto-dark .attn { --a-line: #3a404a; --a-cell: #333a44; --a-sub: #9aa1a9;
 .attn button { font: inherit; font-size: .82rem; padding: 2px 9px; border-radius: 6px;
   border: 1px solid var(--a-line); background: transparent; color: inherit; cursor: pointer; }
 .attn button:hover { border-color: var(--a-green); }
-.attn button[aria-pressed="true"] { background: var(--a-green); border-color: var(--a-green); color: #14180f; }
+.attn button[aria-pressed="true"] { background: var(--a-green); border-color: var(--a-green); color: var(--figure-paper); }
 .attn-grid-wrap { overflow-x: auto; margin-top: 14px; }
 .attn-grid { border-collapse: collapse; font-size: .8rem; }
 .attn-grid th { font-weight: 500; color: var(--a-sub); padding: 2px 6px; white-space: nowrap; }
@@ -57,7 +58,7 @@ body.quarto-dark .attn { --a-line: #3a404a; --a-cell: #333a44; --a-sub: #9aa1a9;
       if (head === "mean") return d.mean[layer];
       return d.heads[+head];
     }
-    function color(v) { return "rgba(118, 185, 0, " + Math.pow(v, 0.55).toFixed(3) + ")"; }
+    function color(v) { return "color-mix(in srgb, var(--figure-accent) " + (Number(Math.pow(v, 0.55).toFixed(3)) * 100).toFixed(1) + "%, transparent)"; }
 
     function draw() {
       var m = matrix(), T = d.tokens, n = T.length, html = "<tr><th></th>";

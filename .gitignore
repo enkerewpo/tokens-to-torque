@@ -36,9 +36,16 @@ data/personal/
 # 文档站（Quarto）：site_src/ 下的 markdown 和 _quarto.yml 是生成物，
 # site/ 是渲染产物。源头是仓库根目录的 md 和 days/*/README.md。
 site_src/*.md
+site_src/*.html
 site_src/days/
+site_src/appendix/
+site_src/site_libs/
 site_src/days/assets/
 site_src/_quarto.yml
+site_src/assets/fonts-generated.html
+site_src/assets/math-*.html
+site_src/assets/math-site-*.js
+site_src/assets/math-sources.json
 site_src/_site/
 site_src/.quarto/
 .quarto/
